@@ -1,0 +1,56 @@
+const { StatusCodes } = require('http-status-codes');
+const {Flightservice: FlightService} = require('../services');
+const {SuccessResponse, ErrorResponse} = require('../utils/common');
+
+async function createFlight(req, res){
+    try{
+        const Flight= await FlightService.createFlight({
+            flightNumber: req.body.flightNumber,
+            airplaneId: req.body.airplaneId,
+            departureAirportId:req.body.departureAirportId,
+            arrivalAirportId:req.body.arrivalAirportId,
+            arrivalTime: req.body.arrivalTime,
+            departureTime: req.body.departureTime,
+            price:req.body.price,
+            boardingGate: req.body.boardingGate,
+            totalSeats: req.body.totalSeats,
+            flightType: req.body.flightType,
+            cabinClass: req.body.cabinClass
+        });
+        SuccessResponse.data = Flight;
+        return res
+                .status(StatusCodes.CREATED)
+                .json(SuccessResponse);
+    }catch(error){
+        return res.status(error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: error.message || 'Unable to create Flight',
+            data: {},
+            error: { explanation: error.explanation || error.message }
+        });
+    }
+}
+
+async function getAllFlights(req, res) {
+    try {
+        const flights = await FlightService.getAllFlights(req.query);
+        return res
+                .status(StatusCodes.OK)
+                .json({
+                    ...SuccessResponse,
+                    data: flights,
+                    paxType: req.query.travellers !== undefined ? null : (req.query.paxType ?? 'A-1_C-0_I-0')
+                });
+    } catch (error) {
+        return res.status(error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: error.message || 'Unable to create Flight',
+            data: {},
+            error: { explanation: error.explanation || error.message }
+        });
+    }
+}
+
+module.exports={
+    createFlight, getAllFlights
+}

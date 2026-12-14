@@ -1,0 +1,17 @@
+node_modules/
+.env
+.env.*
+!.env.example
+src/config/config.json
+*.log
+*.sqlite
+*.sqlite3
+*.db
+coverage/
+dist/
+.DS_Store
+Thumbs.db
+.postman
+.vscode
+docs
+postman

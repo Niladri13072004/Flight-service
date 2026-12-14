@@ -1,0 +1,870 @@
+{
+  "source": "https://docs.google.com/spreadsheets/d/1Jdwh5R3jIXZXm9pNY-86J1B9II1G0OYXoDPeg-kqkb0/edit",
+  "flights": [
+    [
+      "flightNumber",
+      "departureAirportId",
+      "arrivalAirportId",
+      "departureTime",
+      "arrivalTime",
+      "price",
+      "totalSeats",
+      "flightType"
+    ],
+    [
+      "6E-2134",
+      "DEL",
+      "BOM",
+      "20/01/2027 06:00",
+      "20/01/2027 08:15",
+      "₹ 5,450",
+      "186",
+      "domestic"
+    ],
+    [
+      "AI-865",
+      "DEL",
+      "BOM",
+      "20/01/2027 07:00",
+      "20/01/2027 09:15",
+      "₹ 6,150",
+      "180",
+      "domestic"
+    ],
+    [
+      "QP-1104",
+      "DEL",
+      "BOM",
+      "20/01/2027 08:30",
+      "20/01/2027 10:45",
+      "₹ 5,290",
+      "189",
+      "domestic"
+    ],
+    [
+      "IX-1024",
+      "DEL",
+      "BOM",
+      "20/01/2027 11:15",
+      "20/01/2027 13:30",
+      "₹ 5,100",
+      "180",
+      "domestic"
+    ],
+    [
+      "6E-5012",
+      "DEL",
+      "BOM",
+      "20/01/2027 14:20",
+      "20/01/2027 16:35",
+      "₹ 5,890",
+      "222",
+      "domestic"
+    ],
+    [
+      "AI-805",
+      "DEL",
+      "BOM",
+      "20/01/2027 18:00",
+      "20/01/2027 20:15",
+      "₹ 6,850",
+      "256",
+      "domestic"
+    ],
+    [
+      "SG-8701",
+      "DEL",
+      "BOM",
+      "20/01/2027 20:30",
+      "20/01/2027 22:45",
+      "₹ 5,350",
+      "189",
+      "domestic"
+    ],
+    [
+      "6E-5318",
+      "BOM",
+      "DEL",
+      "20/01/2027 06:30",
+      "20/01/2027 08:45",
+      "₹ 5,500",
+      "186",
+      "domestic"
+    ],
+    [
+      "AI-888",
+      "BOM",
+      "DEL",
+      "20/01/2027 09:00",
+      "20/01/2027 11:15",
+      "₹ 6,400",
+      "256",
+      "domestic"
+    ],
+    [
+      "QP-1120",
+      "BOM",
+      "DEL",
+      "20/01/2027 13:10",
+      "20/01/2027 15:25",
+      "₹ 5,320",
+      "189",
+      "domestic"
+    ],
+    [
+      "6E-2046",
+      "BOM",
+      "DEL",
+      "20/01/2027 17:45",
+      "20/01/2027 20:00",
+      "₹ 6,250",
+      "222",
+      "domestic"
+    ],
+    [
+      "AI-660",
+      "BOM",
+      "DEL",
+      "20/01/2027 21:00",
+      "20/01/2027 23:15",
+      "₹ 5,950",
+      "180",
+      "domestic"
+    ],
+    [
+      "6E-2172",
+      "DEL",
+      "BLR",
+      "20/01/2027 05:50",
+      "20/01/2027 08:40",
+      "₹ 6,450",
+      "222",
+      "domestic"
+    ],
+    [
+      "AI-506",
+      "DEL",
+      "BLR",
+      "20/01/2027 09:45",
+      "20/01/2027 12:35",
+      "₹ 7,100",
+      "180",
+      "domestic"
+    ],
+    [
+      "QP-1352",
+      "DEL",
+      "BLR",
+      "20/01/2027 13:20",
+      "20/01/2027 16:10",
+      "₹ 6,180",
+      "189",
+      "domestic"
+    ],
+    [
+      "IX-2712",
+      "DEL",
+      "BLR",
+      "20/01/2027 16:40",
+      "20/01/2027 19:30",
+      "₹ 5,990",
+      "180",
+      "domestic"
+    ],
+    [
+      "6E-6421",
+      "DEL",
+      "BLR",
+      "20/01/2027 20:10",
+      "20/01/2027 23:00",
+      "₹ 6,390",
+      "186",
+      "domestic"
+    ],
+    [
+      "QP-1102",
+      "BLR",
+      "DEL",
+      "20/01/2027 08:15",
+      "20/01/2027 11:00",
+      "₹ 6,200",
+      "189",
+      "domestic"
+    ],
+    [
+      "6E-2481",
+      "BLR",
+      "DEL",
+      "20/01/2027 11:30",
+      "20/01/2027 14:20",
+      "₹ 6,550",
+      "222",
+      "domestic"
+    ],
+    [
+      "AI-804",
+      "BLR",
+      "DEL",
+      "20/01/2027 15:15",
+      "20/01/2027 18:05",
+      "₹ 7,250",
+      "180",
+      "domestic"
+    ],
+    [
+      "6E-5312",
+      "BOM",
+      "BLR",
+      "20/01/2027 09:30",
+      "20/01/2027 11:10",
+      "₹ 4,200",
+      "186",
+      "domestic"
+    ],
+    [
+      "QP-1324",
+      "BOM",
+      "BLR",
+      "20/01/2027 14:00",
+      "20/01/2027 15:40",
+      "₹ 4,050",
+      "189",
+      "domestic"
+    ],
+    [
+      "AI-639",
+      "BOM",
+      "BLR",
+      "20/01/2027 18:30",
+      "20/01/2027 20:10",
+      "₹ 4,890",
+      "180",
+      "domestic"
+    ],
+    [
+      "6E-5384",
+      "BLR",
+      "BOM",
+      "20/01/2027 07:15",
+      "20/01/2027 08:55",
+      "₹ 4,350",
+      "186",
+      "domestic"
+    ],
+    [
+      "QP-1325",
+      "BLR",
+      "BOM",
+      "20/01/2027 16:20",
+      "20/01/2027 18:00",
+      "₹ 4,150",
+      "189",
+      "domestic"
+    ],
+    [
+      "6E-6623",
+      "CCU",
+      "HYD",
+      "20/01/2027 05:10",
+      "20/01/2027 07:25",
+      "₹ 5,250",
+      "186",
+      "domestic"
+    ],
+    [
+      "6E-6513",
+      "CCU",
+      "HYD",
+      "20/01/2027 08:55",
+      "20/01/2027 11:20",
+      "₹ 5,680",
+      "186",
+      "domestic"
+    ],
+    [
+      "6E-334",
+      "CCU",
+      "HYD",
+      "20/01/2027 10:50",
+      "20/01/2027 13:10",
+      "₹ 5,820",
+      "186",
+      "domestic"
+    ],
+    [
+      "6E-6908",
+      "CCU",
+      "HYD",
+      "20/01/2027 15:05",
+      "20/01/2027 17:15",
+      "₹ 5,490",
+      "186",
+      "domestic"
+    ],
+    [
+      "6E-6528",
+      "CCU",
+      "HYD",
+      "20/01/2027 17:25",
+      "20/01/2027 19:45",
+      "₹ 5,910",
+      "186",
+      "domestic"
+    ],
+    [
+      "6E-2256",
+      "CCU",
+      "HYD",
+      "20/01/2027 18:45",
+      "20/01/2027 21:10",
+      "₹ 6,120",
+      "186",
+      "domestic"
+    ],
+    [
+      "6E-6154",
+      "CCU",
+      "HYD",
+      "20/01/2027 21:10",
+      "20/01/2027 23:25",
+      "₹ 5,390",
+      "186",
+      "domestic"
+    ],
+    [
+      "6E-6494",
+      "HYD",
+      "CCU",
+      "20/01/2027 06:05",
+      "20/01/2027 08:10",
+      "₹ 5,190",
+      "222",
+      "domestic"
+    ],
+    [
+      "6E-664",
+      "HYD",
+      "CCU",
+      "20/01/2027 08:05",
+      "20/01/2027 10:10",
+      "₹ 5,450",
+      "222",
+      "domestic"
+    ],
+    [
+      "6E-376",
+      "HYD",
+      "CCU",
+      "20/01/2027 12:00",
+      "20/01/2027 14:15",
+      "₹ 5,620",
+      "222",
+      "domestic"
+    ],
+    [
+      "6E-6907",
+      "HYD",
+      "CCU",
+      "20/01/2027 13:50",
+      "20/01/2027 15:55",
+      "₹ 5,510",
+      "222",
+      "domestic"
+    ],
+    [
+      "6E-283",
+      "HYD",
+      "CCU",
+      "20/01/2027 18:15",
+      "20/01/2027 20:20",
+      "₹ 5,890",
+      "222",
+      "domestic"
+    ],
+    [
+      "6E-2257",
+      "HYD",
+      "CCU",
+      "20/01/2027 21:50",
+      "20/01/2027 23:55",
+      "₹ 5,340",
+      "222",
+      "domestic"
+    ],
+    [
+      "AI-570",
+      "MAA",
+      "DEL",
+      "20/01/2027 10:45",
+      "20/01/2027 13:35",
+      "₹ 6,750",
+      "180",
+      "domestic"
+    ],
+    [
+      "6E-2074",
+      "DEL",
+      "MAA",
+      "20/01/2027 07:30",
+      "20/01/2027 10:20",
+      "₹ 6,490",
+      "222",
+      "domestic"
+    ],
+    [
+      "6E-2108",
+      "DEL",
+      "CCU",
+      "20/01/2027 08:10",
+      "20/01/2027 10:25",
+      "₹ 5,780",
+      "186",
+      "domestic"
+    ],
+    [
+      "AI-764",
+      "CCU",
+      "DEL",
+      "20/01/2027 16:50",
+      "20/01/2027 19:15",
+      "₹ 6,320",
+      "180",
+      "domestic"
+    ],
+    [
+      "6E-2015",
+      "DEL",
+      "HYD",
+      "20/01/2027 06:45",
+      "20/01/2027 09:00",
+      "₹ 5,640",
+      "186",
+      "domestic"
+    ],
+    [
+      "AI-542",
+      "HYD",
+      "DEL",
+      "20/01/2027 19:15",
+      "20/01/2027 21:35",
+      "₹ 6,190",
+      "180",
+      "domestic"
+    ],
+    [
+      "6E-6315",
+      "CCU",
+      "BLR",
+      "20/01/2027 07:40",
+      "20/01/2027 10:15",
+      "₹ 5,950",
+      "222",
+      "domestic"
+    ],
+    [
+      "IX-2658",
+      "BLR",
+      "CCU",
+      "20/01/2027 14:30",
+      "20/01/2027 17:05",
+      "₹ 5,480",
+      "180",
+      "domestic"
+    ],
+    [
+      "6E-399",
+      "LKO",
+      "GOI",
+      "20/01/2027 14:45",
+      "20/01/2027 17:15",
+      "₹ 5,890",
+      "186",
+      "domestic"
+    ],
+    [
+      "6E-653",
+      "PNQ",
+      "GOI",
+      "20/01/2027 13:15",
+      "20/01/2027 14:15",
+      "₹ 3,450",
+      "186",
+      "domestic"
+    ],
+    [
+      "QP-1412",
+      "BOM",
+      "GOX",
+      "20/01/2027 11:20",
+      "20/01/2027 12:35",
+      "₹ 3,690",
+      "189",
+      "domestic"
+    ],
+    [
+      "6E-5142",
+      "DEL",
+      "AMD",
+      "20/01/2027 07:20",
+      "20/01/2027 08:55",
+      "₹ 4,420",
+      "186",
+      "domestic"
+    ],
+    [
+      "AI-614",
+      "AMD",
+      "BOM",
+      "20/01/2027 10:10",
+      "20/01/2027 11:25",
+      "₹ 3,890",
+      "180",
+      "domestic"
+    ],
+    [
+      "6E-6128",
+      "BLR",
+      "COK",
+      "20/01/2027 09:05",
+      "20/01/2027 10:15",
+      "₹ 3,290",
+      "186",
+      "domestic"
+    ],
+    [
+      "IX-1142",
+      "COK",
+      "BLR",
+      "20/01/2027 18:20",
+      "20/01/2027 19:30",
+      "₹ 3,150",
+      "180",
+      "domestic"
+    ],
+    [
+      "6E-2156",
+      "DEL",
+      "JAI",
+      "20/01/2027 06:50",
+      "20/01/2027 07:50",
+      "₹ 2,890",
+      "78",
+      "domestic"
+    ],
+    [
+      "SG-8412",
+      "DEL",
+      "SXR",
+      "20/01/2027 10:30",
+      "20/01/2027 12:00",
+      "₹ 5,120",
+      "189",
+      "domestic"
+    ],
+    [
+      "6E-6214",
+      "CCU",
+      "GAU",
+      "20/01/2027 11:40",
+      "20/01/2027 12:55",
+      "₹ 3,580",
+      "186",
+      "domestic"
+    ],
+    [
+      "IX-2544",
+      "GAU",
+      "DEL",
+      "20/01/2027 15:10",
+      "20/01/2027 17:55",
+      "₹ 5,940",
+      "180",
+      "domestic"
+    ],
+    [
+      "6E-6405",
+      "DEL",
+      "VNS",
+      "20/01/2027 12:25",
+      "20/01/2027 13:50",
+      "₹ 3,990",
+      "186",
+      "domestic"
+    ],
+    [
+      "6E-2431",
+      "DEL",
+      "PAT",
+      "20/01/2027 09:15",
+      "20/01/2027 10:55",
+      "₹ 4,350",
+      "186",
+      "domestic"
+    ],
+    [
+      "9I-821",
+      "DEL",
+      "SLV",
+      "20/01/2027 06:10",
+      "20/01/2027 07:25",
+      "₹ 3,490",
+      "48",
+      "domestic"
+    ],
+    [
+      "9I-822",
+      "SLV",
+      "DEL",
+      "20/01/2027 10:25",
+      "20/01/2027 11:35",
+      "₹ 3,490",
+      "48",
+      "domestic"
+    ],
+    [
+      "9I-627",
+      "DEL",
+      "IDR",
+      "20/01/2027 17:30",
+      "20/01/2027 19:40",
+      "₹ 4,150",
+      "70",
+      "domestic"
+    ],
+    [
+      "9I-877",
+      "HYD",
+      "TIR",
+      "20/01/2027 05:55",
+      "20/01/2027 07:15",
+      "₹ 3,250",
+      "70",
+      "domestic"
+    ],
+    [
+      "9I-878",
+      "TIR",
+      "HYD",
+      "20/01/2027 07:40",
+      "20/01/2027 09:00",
+      "₹ 3,250",
+      "70",
+      "domestic"
+    ],
+    [
+      "9I-894",
+      "MAA",
+      "HYD",
+      "20/01/2027 07:45",
+      "20/01/2027 09:35",
+      "₹ 3,680",
+      "70",
+      "domestic"
+    ]
+  ],
+  "reference": [
+    [
+      "India Domestic Aviation Reference & Lookup"
+    ],
+    [],
+    [
+      "Airport IATA Codes & Major Terminals"
+    ],
+    [
+      "IATA Code",
+      "Airport Name",
+      "City Served",
+      "State / Union Territory"
+    ],
+    [
+      "DEL",
+      "Indira Gandhi International Airport",
+      "New Delhi",
+      "Delhi NCR"
+    ],
+    [
+      "BOM",
+      "Chhatrapati Shivaji Maharaj International Airport",
+      "Mumbai",
+      "Maharashtra"
+    ],
+    [
+      "BLR",
+      "Kempegowda International Airport",
+      "Bengaluru",
+      "Karnataka"
+    ],
+    [
+      "HYD",
+      "Rajiv Gandhi International Airport",
+      "Hyderabad",
+      "Telangana"
+    ],
+    [
+      "CCU",
+      "Netaji Subhas Chandra Bose International Airport",
+      "Kolkata",
+      "West Bengal"
+    ],
+    [
+      "MAA",
+      "Chennai International Airport",
+      "Chennai",
+      "Tamil Nadu"
+    ],
+    [
+      "AMD",
+      "Sardar Vallabhbhai Patel International Airport",
+      "Ahmedabad",
+      "Gujarat"
+    ],
+    [
+      "PNQ",
+      "Pune Airport",
+      "Pune",
+      "Maharashtra"
+    ],
+    [
+      "GOI",
+      "Dabolim Airport",
+      "Goa (South Goa)",
+      "Goa"
+    ],
+    [
+      "GOX",
+      "Manohar International Airport (Mopa)",
+      "Goa (North Goa)",
+      "Goa"
+    ],
+    [
+      "COK",
+      "Cochin International Airport",
+      "Kochi",
+      "Kerala"
+    ],
+    [
+      "JAI",
+      "Jaipur International Airport",
+      "Jaipur",
+      "Rajasthan"
+    ],
+    [
+      "LKO",
+      "Chaudhary Charan Singh International Airport",
+      "Lucknow",
+      "Uttar Pradesh"
+    ],
+    [
+      "GAU",
+      "Lokpriya Gopinath Bordoloi International Airport",
+      "Guwahati",
+      "Assam"
+    ],
+    [
+      "SXR",
+      "Sheikh ul-Alam International Airport",
+      "Srinagar",
+      "Jammu & Kashmir"
+    ],
+    [
+      "VNS",
+      "Lal Bahadur Shastri International Airport",
+      "Varanasi",
+      "Uttar Pradesh"
+    ],
+    [
+      "PAT",
+      "Jay Prakash Narayan International Airport",
+      "Patna",
+      "Bihar"
+    ],
+    [
+      "SLV",
+      "Shimla Airport",
+      "Shimla",
+      "Himachal Pradesh"
+    ],
+    [
+      "IDR",
+      "Devi Ahilya Bai Holkar Airport",
+      "Indore",
+      "Madhya Pradesh"
+    ],
+    [
+      "TIR",
+      "Tirupati Airport",
+      "Tirupati",
+      "Andhra Pradesh"
+    ],
+    [],
+    [
+      "Airline Codes & Fleet Seat Capacity Reference"
+    ],
+    [
+      "Airline Code",
+      "Airline Name",
+      "Aircraft Fleet Types",
+      "Standard Seat Configurations"
+    ],
+    [
+      "6E",
+      "IndiGo",
+      "Airbus A320neo, Airbus A321neo, ATR 72-600",
+      "186 seats (A320neo) | 222 seats (A321neo) | 78 seats (ATR 72)"
+    ],
+    [
+      "AI",
+      "Air India",
+      "Airbus A320neo, Boeing 787-8 Dreamliner",
+      "180 seats (A320neo) | 256 seats (Boeing 787-8)"
+    ],
+    [
+      "IX",
+      "Air India Express",
+      "Airbus A320neo, Boeing 737-800 / MAX 8",
+      "180 seats (Single-class economy layout)"
+    ],
+    [
+      "QP",
+      "Akasa Air",
+      "Boeing 737 MAX 8",
+      "189 seats (High-density economy layout)"
+    ],
+    [
+      "SG",
+      "SpiceJet",
+      "Boeing 737-800, Boeing 737 MAX 8",
+      "189 seats (Standard economy layout)"
+    ],
+    [
+      "9I",
+      "Alliance Air",
+      "ATR 72-600, ATR 42-600",
+      "70 seats (ATR 72-600) | 48 seats (ATR 42-600)"
+    ],
+    [],
+    [
+      "Dataset Information & Operational Notes"
+    ],
+    [
+      "Attribute",
+      "Specification & Operational Context"
+    ],
+    [
+      "Travel Date",
+      "Wednesday, 20/01/2027 (DGCA Winter 2026-2027 Timetable)"
+    ],
+    [
+      "Currency & Pricing",
+      "Indian Rupee (INR / ₹) — Baseline one-way economy fares shown; actual airline ticket fares fluctuate dynamically with booking time, seat inventory, and seasonality."
+    ],
+    [
+      "Operating Scope",
+      "Representative dataset of 65 domestic flights across high-density trunk routes and regional sectors. Across all carriers, India operates ~3,000+ daily domestic flights."
+    ],
+    [
+      "Flight Category",
+      "Domestic — All flights operate exclusively between domestic civil aviation airports within India."
+    ]
+  ]
+}
