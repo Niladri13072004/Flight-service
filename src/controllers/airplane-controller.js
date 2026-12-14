@@ -15,7 +15,7 @@ async function createAirplane(req, res){
     }catch(error){
         ErrorResponse.error=error;
         return res
-                .status(error.StatusCodes)
+                .status(error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR)
                 .json(ErrorResponse);
     }
 }

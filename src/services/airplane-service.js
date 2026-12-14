@@ -46,8 +46,8 @@ async function destroyAirplane(id){
         const response = await airplaneRepository.destroy(id);
         return response;
     }catch(error){
-        if(error.StatusCodes==StatusCodes.NOT_FOUND){
-            throw new AppError('The Airplane you requested to delete is not present', error.StatusCodes.NOT_FOUND);
+        if(error.statusCode === StatusCodes.NOT_FOUND){
+            throw new AppError('The Airplane you requested to delete is not present', StatusCodes.NOT_FOUND);
         }
         throw new AppError('Cannot fetch the data of all the airplanes', StatusCodes.INTERNAL_SERVER_ERROR); 
     }

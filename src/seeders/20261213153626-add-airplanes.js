@@ -17,13 +17,13 @@ module.exports = {
         modelNumber:'airbus340',
         capacity:900,
         createdAt:new Date(),
-        updateAt: new Date()
+        updatedAt: new Date()
       },
       {
         modelNumber: 'boeing777',
         capacity:450,
         createdAt:new Date(),
-        updateAt: new Date()
+        updatedAt: new Date()
       }
     ]);
   },

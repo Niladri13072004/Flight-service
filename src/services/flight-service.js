@@ -6,18 +6,6 @@ const {Op} = require('sequelize');
 const { compareTime } = require('../utils/helpers/datetime-helper');
 const { zonedDay } = require('../utils/helpers/zoned-date');
 
-async function createFlight(data){
-    try{
-        const Flight = await flightRepository.create(data);
-        return Flight;
-    }catch(error){
-        if(error.name=='TypeError'){
-            throw new AppError('Cannot create a new Flight object', StatusCodes.INTERNAL_SERVER_ERROR); 
-        }
-        throw error;
-    }
-}
-
 async function createFlight(data) {
     if (!compareTime(data.arrivalTime, data.departureTime)) {
         throw new AppError(
@@ -127,7 +115,11 @@ async function getAllFlights(filters) {
             return;
         }
         const airports = await flightRepository.getDepartureAirports(filter.departureAirportId);
-        const alternatives = airports.filter(airport => airport.timeZone).map(airport => {
+        const missing = airports.filter(airport => !airport.timeZone);
+        if (missing.length) {
+            throw new AppError(`Missing time zone for airport(s): ${missing.map(airport => airport.code).join(', ')}`, StatusCodes.INTERNAL_SERVER_ERROR);
+        }
+        const alternatives = airports.map(airport => {
             const [start, end] = zonedDay(date, airport.timeZone);
             return { departureAirportId: airport.code, departureTime: { [Op.gte]: start, [Op.lt]: end } };
         });
@@ -152,10 +144,18 @@ async function getAllFlights(filters) {
         await applyDate(returnFilter, filters.returnDate, 'Return date');
     }
     
-    if(filters.sort){
-        const params = filters.sort.split('.');
-        const sortFilters = params.map((param) => param.split('_'));
-        sortFilter = sortFilters
+    if (filters.sort !== undefined) {
+        const allowed = new Set(['id', 'flightNumber', 'price', 'departureTime', 'arrivalTime', 'totalSeats']);
+        if (typeof filters.sort !== 'string' || !filters.sort) {
+            throw new AppError('Invalid sort: use field_ASC or field_DESC', StatusCodes.BAD_REQUEST);
+        }
+        sortFilter = filters.sort.split('.').map(part => {
+            const match = /^([A-Za-z]+)_(ASC|DESC)$/.exec(part);
+            if (!match || !allowed.has(match[1])) {
+                throw new AppError('Invalid sort: use an allowed field and ASC or DESC', StatusCodes.BAD_REQUEST);
+            }
+            return [match[1], match[2]];
+        });
     }
     try{
         if (returnFilter) {

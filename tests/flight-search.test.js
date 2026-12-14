@@ -123,3 +123,27 @@ test('GET response displays the effective passenger type', async () => {
         assert.ok(Array.isArray(body.data));
     }
 });
+
+test('validates sort fields and directions before querying', async () => {
+    for (const sort of ['', 'price', 'price_sideways', 'unknown_ASC', 'price_ASC.', ['price_ASC']]) {
+        await assert.rejects(getAllFlights({ sort }), error => error.statusCode === 400);
+    }
+    calls.length = 0;
+    await getAllFlights({ sort: 'price_ASC.departureTime_DESC' });
+    assert.deepEqual(calls[0].sort, [['price', 'ASC'], ['departureTime', 'DESC']]);
+});
+
+test('reports airports with missing time zones instead of silently omitting flights', async () => {
+    const repo = require('../src/repositories').FlightRepository.prototype;
+    const original = repo.getDepartureAirports;
+    const previous = process.env.FLIGHT_SEARCH_AIRPORT_TIMEZONES;
+    try {
+        repo.getDepartureAirports = async () => [{ code: 'BLR', timeZone: null }];
+        process.env.FLIGHT_SEARCH_AIRPORT_TIMEZONES = 'true';
+        await assert.rejects(getAllFlights({ trips: 'BLR-HBX', tripDate: '2027-01-20' }), error => error.statusCode === 500 && error.message.includes('BLR'));
+    } finally {
+        repo.getDepartureAirports = original;
+        if (previous === undefined) delete process.env.FLIGHT_SEARCH_AIRPORT_TIMEZONES;
+        else process.env.FLIGHT_SEARCH_AIRPORT_TIMEZONES = previous;
+    }
+});

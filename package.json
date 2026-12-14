@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "dev:domestic": "node scripts/start-domestic.js",
-    "dev:international": "node scripts/start-international.js"
+    "dev:international": "node scripts/start-international.js",
+    "test": "node --test tests/*.test.js",
+    "test:smoke": "node --test tests/mysql-smoke.js"
   },
   "keywords": [],
   "author": "",
