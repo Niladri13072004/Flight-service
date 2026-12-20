@@ -172,6 +172,18 @@ async function getAllFlights(filters) {
     }
 }
 
+async function getFlight(id) {
+    try{
+        const flight = await flightRepository.get(id);
+        return flight;
+    }catch(error){
+        if(error.StatusCode === StatusCodes.NOT_FOUND){
+            throw new AppError('the flight you requested is not present', error.StatusCode);
+        }
+        throw new AppError('Cannot fetch the airport', StatusCodes.INTERNAL_SERVER_ERROR); 
+    }
+}
+
 module.exports={
-    createFlight, getAllFlights
+    createFlight, getAllFlights, getFlight
 }

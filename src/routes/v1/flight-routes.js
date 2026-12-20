@@ -12,16 +12,7 @@ router.post('/',
 router.get('/', 
         FlightController.getAllFlights);
 
-// // /api/v1/airports GET
-// router.get('/', 
-//         FlightMiddlewares.getAirports);
-
-// // /api/v1/airports/:id GET
-// router.get('/:id', 
-//         FlightMiddlewares.getAirport);
-
-// // /api/v1/airports/:id DELETE
-// router.delete('/:id', 
-//         FlightMiddlewares.destroyAirport);
+router.get('/:id', 
+        FlightController.getFlight);
 
 module.exports = router;

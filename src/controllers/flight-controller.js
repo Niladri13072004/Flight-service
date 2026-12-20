@@ -51,6 +51,30 @@ async function getAllFlights(req, res) {
     }
 }
 
+// POST: /flights/:id
+async function getFlight(req, res) {
+    try {
+        const flight = await FlightService.getFlight(req.params.id);
+        if (!flight) {
+            return res.status(StatusCodes.NOT_FOUND).json({
+                success: false,
+                message: 'Airplane not found',
+                data: {},
+                error: {}
+            });
+        }
+        SuccessResponse.data = flight;
+        return res
+                .status(StatusCodes.OK)
+                .json(SuccessResponse);
+    } catch (error) {
+        ErrorResponse.error=error;
+        return res
+                .status(error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR)
+                .json(ErrorResponse);
+    }
+}
+
 module.exports={
-    createFlight, getAllFlights
+    createFlight, getAllFlights, getFlight
 }

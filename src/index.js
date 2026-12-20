@@ -10,6 +10,6 @@ app.use((req, res, next) => {
 });
 app.use('/api', apiroutes);
 
-app.listen(ServerConfig.PORT, () => {
-    console.log(`successfully started the server on port : ${ServerConfig.PORT}`);
+app.listen(ServerConfig.FLIGHT_PORT, () => {
+    console.log(`Flight service started on port ${ServerConfig.FLIGHT_PORT}`);
 });

@@ -32,7 +32,7 @@ test('fresh MySQL database starts and serves flight search', { timeout: 120000 }
             probe.on('error', reject);
             probe.listen(0, '127.0.0.1', () => { const port = probe.address().port; probe.close(() => resolve(port)); });
         });
-        server = spawn(process.execPath, ['src/index.js'], { cwd: path.resolve(__dirname, '..'), env: { ...env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
+        server = spawn(process.execPath, ['src/index.js'], { cwd: path.resolve(__dirname, '..'), env: { ...env, FLIGHT_PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
         server.stdout.on('data', chunk => { output += chunk; });
         server.stderr.on('data', chunk => { output += chunk; });
         let info;
