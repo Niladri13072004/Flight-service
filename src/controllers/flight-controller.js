@@ -51,14 +51,14 @@ async function getAllFlights(req, res) {
     }
 }
 
-// POST: /flights/:id
+// POST : /flights/:id
 async function getFlight(req, res) {
     try {
         const flight = await FlightService.getFlight(req.params.id);
         if (!flight) {
             return res.status(StatusCodes.NOT_FOUND).json({
                 success: false,
-                message: 'Airplane not found',
+                message: 'flight not found',
                 data: {},
                 error: {}
             });
@@ -75,6 +75,27 @@ async function getFlight(req, res) {
     }
 }
 
+async function updateSeats(req, res){
+    try {
+        const response = await FlightService.updateSeats({
+            flightId: Number(req.params.id),
+            seats: req.body.seats,
+            dec: req.body.dec
+        });
+        SuccessResponse.data = response;
+        return res
+                .status(StatusCodes.OK)
+                .json(SuccessResponse);
+    } catch (error) {
+        return res.status(error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: error.message || 'Cannot update data of the flight',
+            data: {},
+            error: { explanation: error.explanation || error.message }
+        });
+    }
+}
+
 module.exports={
-    createFlight, getAllFlights, getFlight
+    createFlight, getAllFlights, getFlight, updateSeats
 }

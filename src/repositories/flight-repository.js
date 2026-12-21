@@ -1,6 +1,9 @@
 const CrudRepository = require('./crud-repository');
 const {Flight, Airport, Airplane} = require('../models');
-const { Op, col, where } = require('sequelize');
+const { Op, col, where, literal } = require('sequelize');
+const { Sequelize } = require('sequelize');
+const db = require('../models');
+const {addRowLockOnFlights} = require('./queries')
 
 class FlightRepository extends CrudRepository{
     constructor(){
@@ -25,6 +28,17 @@ class FlightRepository extends CrudRepository{
                 ]
             });
             return response;
+    }
+
+    async updateRemainingSeats(flightId, seats, dec = true){
+        await db.sequelize.query(addRowLockOnFlights(), { replacements: { flightId } });
+        const filter = { id: flightId };
+        if (parseInt(dec)) filter.totalSeats = { [Op.gte]: seats };
+        const [updated] = await Flight.update({
+            totalSeats: literal(`totalSeats ${dec ? '-' : '+'} ${seats}`)
+        }, { where: filter });
+        const flight = await Flight.findByPk(flightId);
+        return { updated: updated > 0, flight };
     }
 }
 

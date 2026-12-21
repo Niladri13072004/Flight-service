@@ -127,7 +127,29 @@ function validateUpdateRequest(req, res, next){
     next();
 }
 
+function validateUpdateSeatsRequest(req, res, next){
+    if (req.body?.seats === undefined) {
+        return res.status(StatusCodes.BAD_REQUEST).json({
+            success: false,
+            message: 'Seats not found',
+            data: {},
+            error: { explanation: 'seats is required in the request body' }
+        });
+    }
+    const id = Number(req.params.id);
+    if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id <= 0 ||
+        !Number.isSafeInteger(req.body.seats) || req.body.seats <= 0 ||
+        (req.body.dec !== undefined && typeof req.body.dec !== 'boolean')) {
+        return res.status(StatusCodes.BAD_REQUEST).json({
+            success: false, message: 'Invalid seat update request', data: {},
+            error: { explanation: 'Flight ID and seats must be positive integers; dec must be a boolean.' }
+        });
+    }
+    next();
+}
+
 module.exports={
     validateCreateRequest,
-    validateUpdateRequest
+    validateUpdateRequest,
+    validateUpdateSeatsRequest
 }
