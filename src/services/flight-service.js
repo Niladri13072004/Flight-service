@@ -184,15 +184,33 @@ async function getFlight(id) {
     }
 }
 
-async function updateSeats(data){
+async function updateSeats(data) {
     try {
-        const { updated, flight } = await flightRepository.updateRemainingSeats(data.flightId, data.seats, data.dec);
-        if (!flight) throw new AppError('Flight not found', StatusCodes.NOT_FOUND);
-        if (!updated) throw new AppError('Insufficient seats available', StatusCodes.CONFLICT);
+        const { updated, flight } =
+            await flightRepository.updateRemainingSeats(
+                data.flightId,
+                data.seats,
+                data.dec
+            );
+
+        if (!flight) {
+            throw new AppError('Flight not found', StatusCodes.NOT_FOUND);
+        }
+
+        if (!updated) {
+            throw new AppError(
+                'Insufficient seats available',
+                StatusCodes.CONFLICT
+            );
+        }
+
         return flight;
     } catch (error) {
         if (error instanceof AppError) throw error;
-        throw new AppError('Cannot update data of the flight', StatusCodes.INTERNAL_SERVER_ERROR);
+        throw new AppError(
+            'Cannot update data of the flight',
+            StatusCodes.INTERNAL_SERVER_ERROR
+        );
     }
 }
 
