@@ -6,7 +6,8 @@ const db = require('../models');
 const serverConfig = require('../config/server-config');
 const BookingRepository = require('../repositories/booking-repository');
 const bookingRepository = new BookingRepository();
-
+const {Enums} = require('../utils/common');
+const {BOOKED, CANCELLED} = Enums.BOOKING_STATUS; 
 
 async function createBooking(data) {
     const transaction = await db.sequelize.transaction();
@@ -30,9 +31,42 @@ async function createBooking(data) {
         console.error('Booking failed:', error);
         if (!transaction.finished) {
             await transaction.rollback();
+            return response;
         }
         throw error;
     }
 }
 
-module.exports = { createBooking };
+
+async function makePayment(data){
+    const transaction = await db.sequelize.transaction();
+    try {
+        const bookingDetails = await bookingRepository.get(data.bookingId, transaction);
+        if(bookingDetails.status == CANCELLED){
+            throw new AppError('the booking has expired', StatusCodes.BAD_REQUEST);
+        }
+        const bookingTime = new Date(bookingDetails.createdAt);
+        const currentTime = new Date();
+        if (currentTime - bookingTime > 5 * 60 * 1000){
+            await bookingRepository.update(data.bookingId,{status: CANCELLED}, transaction);
+            await transaction.commit();
+            throw new AppError('the booking has expired', StatusCodes.BAD_REQUEST);
+        }
+        if(bookingDetails.totalCost != data.totalCost){
+            throw new AppError('The amount of the payment doesnt match', StatusCodes.BAD_REQUEST);
+        }
+        if(bookingDetails.userId != data.userId){
+            throw new AppError('The user corresponding to the booking doesnt match', StatusCodes.BAD_REQUEST);
+        }
+        const response = await bookingRepository.update(data.bookingId,{status: BOOKED}, transaction);
+        await transaction.commit();
+        return response;
+    } catch (error) {
+        if (!transaction.finished) {
+            await transaction.rollback();
+        }
+        throw error;
+    }
+}
+
+module.exports = { createBooking, makePayment};
