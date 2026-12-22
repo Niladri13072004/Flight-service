@@ -33,7 +33,7 @@ class FlightRepository extends CrudRepository{
     async updateRemainingSeats(flightId, seats, dec = true){
         await db.sequelize.query(addRowLockOnFlights(), { replacements: { flightId } });
         const filter = { id: flightId };
-        if (parseInt(dec)) filter.totalSeats = { [Op.gte]: seats };
+        if (+dec) filter.totalSeats = { [Op.gte]: seats };
         const [updated] = await Flight.update({
             totalSeats: literal(`totalSeats ${dec ? '-' : '+'} ${seats}`)
         }, { where: filter });

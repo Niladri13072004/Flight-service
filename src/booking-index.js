@@ -1,10 +1,14 @@
 const express = require('express');
 const { ServerConfig } = require('./config');
-const { InfoController } = require('./controllers');
+const { InfoController, BookingController } = require('./controllers');
+const apiroutes = require('./routes');
 
 const app = express();
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use('/api',apiroutes);
+
 app.get('/api/v1/info', InfoController.info);
 
 app.listen(ServerConfig.BOOKING_PORT, () => {
