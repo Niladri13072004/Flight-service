@@ -31,12 +31,10 @@ async function createBooking(data) {
         console.error('Booking failed:', error);
         if (!transaction.finished) {
             await transaction.rollback();
-            return response;
         }
         throw error;
     }
 }
-
 
 async function makePayment(data){
     const transaction = await db.sequelize.transaction();
@@ -48,7 +46,7 @@ async function makePayment(data){
         const bookingTime = new Date(bookingDetails.createdAt);
         const currentTime = new Date();
         if (currentTime - bookingTime > 5 * 60 * 1000){
-            await bookingRepository.update(data.bookingId,{status: CANCELLED}, transaction);
+            await cancelBookking(data.bookingId);
             await transaction.commit();
             throw new AppError('the booking has expired', StatusCodes.BAD_REQUEST);
         }
@@ -69,4 +67,27 @@ async function makePayment(data){
     }
 }
 
-module.exports = { createBooking, makePayment};
+async function cancelBookking(bookingId){
+    const transaction = await db.sequelize.transaction();
+    try {
+        const bookingDetails = await bookingRepository.get(bookingId, transaction);
+        if(bookingDetails.status==CANCELLED){
+            await transaction.commit();
+            return true;
+        }
+        await axios.patch(
+            `http://localhost:${FLIGHT_PORT}/api/v1/flights/${bookingDetails.flightId}/seats`,{ 
+                seats: bookingDetails.noOfSeats, 
+                dec:false 
+            });
+        await bookingRepository.update(bookingId, {status: CANCELLED}, transaction);
+        await transaction.commit();
+    } catch (error) {
+        if (!transaction.finished) {
+            await transaction.rollback();
+        }
+        throw error;
+    }
+}
+
+module.exports = { createBooking, makePayment, cancelBookking};
