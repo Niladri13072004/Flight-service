@@ -6,7 +6,7 @@ const db = require('../models');
 const serverConfig = require('../config/server-config');
 const BookingRepository = require('../repositories/booking-repository');
 const bookingRepository = new BookingRepository();
-const {Enums} = require('../utils/common');
+const Enums = require('../utils/common/enums');
 const {BOOKED, CANCELLED} = Enums.BOOKING_STATUS; 
 
 async function createBooking(data) {
@@ -90,4 +90,15 @@ async function cancelBookking(bookingId){
     }
 }
 
-module.exports = { createBooking, makePayment, cancelBookking};
+
+async function cancelOldBookking(){
+    try {
+        const time = new Date( Date.now() - 1000*300); //time 5 mins ago
+        const response = await bookingRepository.cancelOldBookings(time);
+        return response;
+    } catch (error) {
+        console.log(error);
+    }
+}
+
+module.exports = { createBooking, makePayment, cancelBookking, cancelOldBookking};
