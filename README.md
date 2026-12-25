@@ -1,4 +1,55 @@
-# Flight service
+# Airline Booking System
+
+A Node.js airline booking backend with flight search, seat reservations, Stripe sandbox payments, ticket invoices, and booking confirmation emails.
+
+Customers can search domestic and international flights, reserve seats, pay, view booking history, and cancel. Administrators manage the catalog and users, while flight-company users manage their own airline's flights.
+
+## Contents
+
+- [Architecture](#architecture)
+- [Features](#features)
+- [Quick start](#quick-start)
+- [API reference](#api-reference)
+- [Accounts and access](#accounts-and-access)
+- [Booking and payment](#booking-and-payment)
+- [Selling airlines](#selling-airlines)
+- [Stripe sandbox](#stripe-sandbox)
+- [Paid ticket invoices](#paid-ticket-invoices)
+- [Booking confirmation emails](#booking-confirmation-emails)
+- [City and flight management](#city-and-flight-management)
+- [Flight data](#flight-data)
+- [Testing](#testing)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Client --> Gateway["API gateway :3001"]
+    Gateway --> Flight["Flight service :3000"]
+    Gateway --> Booking["Booking service :4000"]
+    Booking -->|Axios| Flight
+    Flight --> DB[(MySQL)]
+    Booking --> DB
+    Booking --> Stripe["Stripe sandbox / Connect"]
+    Stripe -->|signed webhook| Gateway
+    Worker["Notification worker"] --> DB
+    Worker --> RabbitMQ
+    Worker --> SMTP["SMTP inbox"]
+```
+
+The services have separate HTTP entry points and share one MySQL database. The notification worker publishes and consumes confirmation events through RabbitMQ. Payments, refunds and invoices use the selling airline's Stripe connected account.
+
+## Features
+
+- Flight search with route, date, airport, price, cabin, passenger and sorting options.
+- City, airport, airplane and flight management with role-based access.
+- Customer signup, login, multiple roles and airline-scoped flight-company accounts.
+- Seat holds, cancellation, expiry and retryable inventory operations.
+- Stripe sandbox payments, connected airline accounts, refunds and downloadable invoices.
+- Booking history and RabbitMQ-backed confirmation emails.
+- An API gateway with rate limiting and a Postman collection for demonstrations.
+
+## Quick start
 
 ## Fresh-clone setup
 
@@ -19,6 +70,39 @@ Send client requests to the gateway at `http://localhost:3001/api/v1`. It forwar
 The optional `FLIGHT_SERVICE_URL` and `BOOKING_SERVICE_URL` environment variables configure the gateway's upstream HTTP(S) origins, without a path or trailing API prefix. If omitted, they default to localhost using the configured service ports. All three processes need the same `JWT_SECRET` and access to the same MySQL database. Set the same private `FLIGHT_SERVICE_TOKEN` (at least 32 bytes) in the booking and flight services. Generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`. The booking service sends authenticated Axios requests to the flight service directly. Use HTTPS between hosts. The gateway checks identity and roles, and each backend enforces them again for direct requests.
 
 The gateway limits each client IP to 30 requests per two minutes, in memory per gateway process, and returns HTTP 429 when exceeded. It does not trust client-supplied forwarded IP headers by default. If placed behind another proxy, configure trusted proxy IPs deliberately before using it for production rate limiting. The existing signup/login limiter also runs in the booking service, where requests forwarded by one gateway share its source IP and therefore its authentication limit. Use a shared limiter and a trusted client-IP strategy for multi-instance deployments. The gateway returns HTTP 502 if an upstream service cannot be reached.
+
+## API reference
+
+Paths are relative to `http://localhost:3001/api/v1`. Protected routes require `Authorization: Bearer <token>`. Use `x-idempotency-key` for booking creation and payment retries.
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/info` | Public | Gateway status |
+| POST | `/auth/signup`, `/auth/login` | Public | Register and sign in |
+| PATCH | `/auth/users/:id/role` | Admin | Replace a user's roles |
+| POST, DELETE | `/auth/users/:id/roles/:role` | Admin | Add or remove a role |
+| PATCH | `/auth/users/:id/airline` | Admin | Link or unlink an airline |
+| GET | `/flights`, `/flights/:id` | Public | Search and view flights |
+| POST | `/flights` | Admin or flight company | Create a flight |
+| PATCH | `/flights/:id`, `/flights/:id/seats` | Admin or flight company | Update a flight or inventory |
+| GET | `/cities`, `/cities/:id` | Public | List, search and view cities |
+| POST, PATCH, DELETE | `/cities`, `/cities/:id` | Admin | Manage cities |
+| GET | `/airports`, `/airports/:id` | Public | View airports |
+| POST, DELETE | `/airports`, `/airports/:id` | Admin | Manage airports |
+| GET | `/airplanes`, `/airplanes/:id` | Public | View aircraft |
+| POST, PATCH, DELETE | `/airplanes`, `/airplanes/:id` | Admin | Manage aircraft |
+| POST | `/bookings` | Customer | Reserve seats |
+| POST | `/bookings/payments` | Booking owner | Create or resume payment |
+| GET | `/bookings`, `/bookings/:id` | Booking owner | View history and details |
+| GET | `/bookings/:id/invoice` | Booking owner | Download invoice |
+| POST | `/bookings/:id/cancel` | Booking owner | Cancel and release seats |
+| POST | `/payments/stripe/webhook` | Stripe signature | Process sandbox callbacks |
+
+Flight-company access is restricted to the user's linked airline. The sections below describe validation, retries and payment setup.
+
+### Postman demo
+
+If available locally, import `postman/collections/Airline-Demo.postman_collection.json` and `postman/environments/Airline-Local.postman_environment.json`. The accompanying `postman/Airline-Demo.md` explains the requests and CSV runner. Demo data and credentials are local setup artifacts and may need to be created separately on a fresh clone.
 
 ## Accounts and access
 
@@ -107,4 +191,7 @@ Check `GET http://localhost:4000/api/v1/info` for booking and `GET http://localh
 
 Date searches default to UTC; set `FLIGHT_SEARCH_UTC_OFFSET_MINUTES` for a fixed offset, or `FLIGHT_SEARCH_AIRPORT_TIMEZONES=true` to use each departure airport's IANA time zone. In airport-time-zone mode, searches fail explicitly if any selected departure airport has no time zone; populate those values before searching.
 
-Run `npm test` for the unit and HTTP tests. With MySQL running, `npm run test:smoke` tests flight search and `npm run test:gateway` starts all three servers and tests the gateway flow. Each MySQL test creates, migrates, seeds, and drops its own uniquely named temporary database. The MySQL user must have CREATE and DROP DATABASE privileges.
+## Testing
+
+Run 
+pm test for the unit and HTTP tests. With MySQL running, `npm run test:smoke` tests flight search and `npm run test:gateway` starts all three servers and tests the gateway flow. Each MySQL test creates, migrates, seeds, and drops its own uniquely named temporary database. The MySQL user must have CREATE and DROP DATABASE privileges.
