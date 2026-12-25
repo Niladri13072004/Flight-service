@@ -1,7 +1,8 @@
 ﻿const express = require('express');
 const { ServerConfig, Logger } = require('./config');
+require('./middlewares/auth-middleware').secret();
 const app = express();
-const apiroutes = require('./routes');
+const apiroutes = require('./routes/flight');
 app.use(express.json());
 app.use(express.urlencoded({extended: true}));
 app.use((req, res, next) => {

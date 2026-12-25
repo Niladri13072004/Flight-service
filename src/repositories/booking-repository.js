@@ -1,43 +1,37 @@
-const { statusCodes} = require('http-status-codes');
+const { Op } = require('sequelize');
 const { Booking } = require('../models');
-const CrudRepository = require('./crud-repository');
 const AppError = require('../utils/errors/app-error');
 const { StatusCodes } = require('http-status-codes');
-const { Op } = require('sequelize');
-const Enums = require('../utils/common/enums');
-const {CANCELLED, INITIATED, PENDING} = Enums.BOOKING_STATUS; 
+const { INITIATED, PENDING } = require('../utils/common/enums').BOOKING_STATUS;
 
-class BookingRepository extends CrudRepository{
-    constructor(){
-        super(Booking);
+class BookingRepository {
+    async get(id, transaction) {
+        const booking = await Booking.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
+        if (!booking) throw new AppError('Booking not found', StatusCodes.NOT_FOUND);
+        return booking;
     }
 
-    async createBooking(data, transaction){
-        const response = await Booking.create(data,{transaction: transaction});
-        return response;
+    findByKey(field, key) {
+        return Booking.findOne({ where: { [field]: key } });
     }
 
-    async get(data, transaction){
-        const response = await Booking.findByPk(data, {transaction:transaction});
-        if(!response){
-            throw new AppError('Not able to fund the resource', StatusCodes.NOT_FOUND);
-        }
-        return response;
+    findOwned(id, userId, transaction) {
+        const options = { where: { id, userId }, transaction };
+        if (transaction) options.lock = transaction.LOCK.UPDATE;
+        return Booking.findOne(options);
     }
-    async update(id, data, transaction) {
-        return Booking.update(data, {
-            where: { id },
-            transaction
+
+    listOwned(userId) {
+        return Booking.findAll({ where: { userId }, order: [['createdAt', 'DESC'], ['id', 'DESC']] });
+    }
+
+    async expiredIds(cutoff) {
+        const bookings = await Booking.findAll({
+            attributes: ['id'],
+            where: { status: [INITIATED, PENDING], createdAt: { [Op.lte]: cutoff } },
+            raw: true
         });
-    }   
-    
-    async cancelOldBookings(timeStamp) {
-        return Booking.update({status:CANCELLED},{
-            where: {
-                createdAt: { [Op.lt]: timeStamp },
-                status: { [Op.in]: [INITIATED, PENDING], [Op.ne]: CANCELLED }
-            }
-        });
+        return bookings.map(booking => booking.id);
     }
 }
 

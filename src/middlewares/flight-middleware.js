@@ -82,17 +82,6 @@ function validateCreateRequest(req, res, next){
                     error: {explaination: 'price not found in the incoming request in correct form'}
                 });
     }
-    if(!req.body.totalSeats){
-        ErrorResponse.message = 'Something went wrong while creating flight';
-        return res
-                .status(StatusCodes.BAD_REQUEST)
-                .json({
-                    success: false,
-                    message: "Something went wrong while creating airport",
-                    data: {},
-                    error: {explaination: 'totalSeats not found in the incoming request in correct form'}
-                });
-    }
     if(!req.body.flightType){
         ErrorResponse.message = 'Something went wrong while creating flight';
         return res
@@ -107,23 +96,12 @@ function validateCreateRequest(req, res, next){
     next();
 }
 
-function validateUpdateRequest(req, res, next){
+function validateUpdateRequest(req, res, next) {
     const id = Number(req.params.id);
-    const body = req.body;
-    const validId = /^\d+$/.test(req.params.id) && Number.isSafeInteger(id) && id > 0;
-    const validBody = body && typeof body === 'object' && !Array.isArray(body);
-    const fields = validBody ? Object.keys(body) : [];
-
-    if (!validId || !validBody || fields.length !== 1 || fields[0] !== 'capacity' ||
-        typeof body.capacity !== 'number' || !Number.isInteger(body.capacity) || body.capacity < 0) {
-        return res.status(StatusCodes.BAD_REQUEST).json({
-            success: false,
-            message: 'Invalid airplane update request',
-            data: {},
-            error: { explanation: 'Provide a positive integer airplane ID and a non-negative integer capacity.' }
-        });
+    if (!/^\d+$/.test(req.params.id) || id < 1 || id > 2147483647 ||
+        !req.body || typeof req.body !== 'object' || Array.isArray(req.body) || !Object.keys(req.body).length) {
+        return res.status(400).json({ success: false, message: 'Provide a valid flight ID and at least one field' });
     }
-
     next();
 }
 

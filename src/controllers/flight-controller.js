@@ -7,16 +7,16 @@ async function createFlight(req, res){
         const Flight= await FlightService.createFlight({
             flightNumber: req.body.flightNumber,
             airplaneId: req.body.airplaneId,
+            airlineId: req.body.airlineId,
             departureAirportId:req.body.departureAirportId,
             arrivalAirportId:req.body.arrivalAirportId,
             arrivalTime: req.body.arrivalTime,
             departureTime: req.body.departureTime,
             price:req.body.price,
             boardingGate: req.body.boardingGate,
-            totalSeats: req.body.totalSeats,
             flightType: req.body.flightType,
             cabinClass: req.body.cabinClass
-        });
+        }, req.user.id);
         SuccessResponse.data = Flight;
         return res
                 .status(StatusCodes.CREATED)
@@ -75,13 +75,25 @@ async function getFlight(req, res) {
     }
 }
 
+async function updateFlight(req, res) {
+    try {
+        const data = await FlightService.updateFlight(Number(req.params.id), req.body, req.user.id);
+        return res.json({ ...SuccessResponse, data });
+    } catch (error) {
+        const message = error.statusCode ? error.message : 'Unable to update flight';
+        return res.status(error.statusCode || StatusCodes.INTERNAL_SERVER_ERROR).json({
+            success: false, message, data: {}, error: { explanation: message }
+        });
+    }
+}
+
 async function updateSeats(req, res){
     try {
         const response = await FlightService.updateSeats({
             flightId: Number(req.params.id),
             seats: req.body.seats,
             dec: req.body.dec
-        });
+        }, req.user.id);
         SuccessResponse.data = response;
         return res
                 .status(StatusCodes.OK)
@@ -97,5 +109,5 @@ async function updateSeats(req, res){
 }
 
 module.exports={
-    createFlight, getAllFlights, getFlight, updateSeats
+    createFlight, getAllFlights, getFlight, updateFlight, updateSeats
 }

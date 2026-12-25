@@ -147,3 +147,31 @@ test('reports airports with missing time zones instead of silently omitting flig
         else process.env.FLIGHT_SEARCH_AIRPORT_TIMEZONES = previous;
     }
 });
+
+test('separate airport and price filters support single bounds, round trips, and validation', async () => {
+    calls.length = 0;
+    await getAllFlights({ departureAirportId: 'blr', minPrice: '100' });
+    assert.equal(calls[0].filter.departureAirportId, 'BLR');
+    assert.equal(calls[0].filter.arrivalAirportId, undefined);
+    assert.equal(calls[0].filter.price[Op.gte], 100);
+    await getAllFlights({ arrivalAirportId: 'hbx', maxPrice: '200' });
+    assert.equal(calls[1].filter.arrivalAirportId, 'HBX');
+    assert.equal(calls[1].filter.price[Op.lte], 200);
+    calls.length = 0;
+    await getAllFlights({ tripType: 'R', departureAirportId: 'blr', arrivalAirportId: 'hbx',
+        tripDate: '2027-01-10', returnDate: '2027-01-15', minPrice: '0', maxPrice: '200' });
+    assert.equal(calls[0].filter.departureAirportId, 'BLR');
+    assert.equal(calls[1].filter.departureAirportId, 'HBX');
+    assert.equal(calls[1].filter.arrivalAirportId, 'BLR');
+    assert.equal(calls[1].filter.price[Op.gte], 0);
+    assert.equal(calls[1].filter.price[Op.lte], 200);
+    for (const filters of [
+        { departureAirportId: 'xx' }, { arrivalAirportId: ['BLR'] },
+        { minPrice: '-1' }, { maxPrice: '1.5' }, { minPrice: '9007199254740992' },
+        { minPrice: '200', maxPrice: '100' }, { trips: 'BLR-HBX', departureAirportId: 'BLR' },
+        { price: '1-2', maxPrice: '2' },
+        { tripType: 'R', tripDate: '2027-01-10', returnDate: '2027-01-15', departureAirportId: 'BLR' }
+    ]) {
+        await assert.rejects(getAllFlights(filters), error => error.statusCode === 400);
+    }
+});

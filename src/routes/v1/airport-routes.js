@@ -3,9 +3,11 @@ const router = express.Router();
 
 const {AirportController} = require('../../controllers');
 const {AirportMiddlewares} = require('../../middlewares');
+const { authenticate, admin } = require('../../middlewares/auth-middleware');
 
 // POST /api/v1/airports
 router.post('/', 
+        authenticate, admin,
         AirportMiddlewares.validateCreateRequest,
         AirportController.createAirport);
 
@@ -19,6 +21,7 @@ router.get('/:id',
 
 // /api/v1/airports/:id DELETE
 router.delete('/:id', 
+        authenticate, admin,
         AirportController.destroyAirport);
 
 module.exports = router;

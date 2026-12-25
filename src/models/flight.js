@@ -11,6 +11,7 @@ module.exports = (sequelize, DataTypes) => {
      */
     static associate(models) {
       // define association here
+      this.belongsTo(models.Airline, { foreignKey: 'airlineId', onDelete: 'RESTRICT' });
       this.belongsTo(models.Airplane,{
         foreignKey:'airplaneId'
       });
@@ -28,6 +29,7 @@ module.exports = (sequelize, DataTypes) => {
     }
   }
   Flight.init({
+    airlineId: { type: DataTypes.INTEGER, allowNull: true },
     flightNumber: {type: DataTypes.STRING, allowNull:false},
     modelNumber: {type: DataTypes.STRING, allowNull:true},
     airplaneId: {type:DataTypes.INTEGER, allowNull:false},

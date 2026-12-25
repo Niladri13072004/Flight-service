@@ -1,4 +1,4 @@
-﻿const test = require('node:test');
+const test = require('node:test');
 const assert = require('node:assert/strict');
 const mysql = require('mysql2/promise');
 const { spawn, spawnSync } = require('node:child_process');
@@ -17,7 +17,7 @@ test('fresh MySQL database starts and serves flight search', { timeout: 120000 }
         await connection.query(`CREATE DATABASE \`${name}\``);
         created = true;
         const env = { ...process.env, NODE_ENV: 'test', DB_NAME: name, FLIGHT_SEARCH_AIRPORT_TIMEZONES: 'true' };
-        const cli = path.resolve(__dirname, '../node_modules/sequelize-cli/lib/sequelize');
+        const cli = require.resolve('sequelize-cli/lib/sequelize');
         for (const command of ['db:migrate', 'db:seed:all']) {
             const result = spawnSync(process.execPath, [cli, command], { cwd: path.resolve(__dirname, '..'), env, encoding: 'utf8' });
             assert.equal(result.status, 0, `${command} failed: ${result.stdout}\n${result.stderr}`);
@@ -47,6 +47,20 @@ test('fresh MySQL database starts and serves flight search', { timeout: 120000 }
         const body = await response.json();
         assert.equal(body.data.length, 1);
         assert.equal(body.data[0].flightNumber, 'SMOKE1');
+        assert.equal(body.data[0].departureAirport.City.name, 'Bengaluru');
+        assert.equal(body.data[0].arrivalAirport.City.name, 'Hubballi');
+        const base = `http://127.0.0.1:${port}/api/v1/flights`;
+        for (const [query, expected] of [
+            ['departureAirportId=blr&minPrice=1000&maxPrice=1000', 1],
+            ['arrivalAirportId=HBX&maxPrice=999', 0],
+            ['departureAirportId=HBX', 0],
+            ['minPrice=1001', 0]
+        ]) {
+            const result = await fetch(base + '?' + query);
+            assert.equal(result.status, 200);
+            assert.equal((await result.json()).data.length, expected);
+        }
+        assert.equal((await fetch(base + '?minPrice=2000&maxPrice=1000')).status, 400);
     } finally {
         if (server && server.exitCode === null) {
             const exited = new Promise(resolve => server.once('exit', resolve));

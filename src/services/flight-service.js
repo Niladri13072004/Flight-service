@@ -2,11 +2,19 @@ const { FlightRepository} = require('../repositories');
 const AppError = require('../utils/errors/app-error');
 const { StatusCodes } = require('http-status-codes');
 const flightRepository = new FlightRepository();
-const {Op} = require('sequelize');
+const {Op, UniqueConstraintError} = require('sequelize');
 const { compareTime } = require('../utils/helpers/datetime-helper');
 const { zonedDay } = require('../utils/helpers/zoned-date');
 
-async function createFlight(data) {
+function flightConflict(error) {
+    if (error instanceof UniqueConstraintError &&
+        (error.original?.message || error.parent?.message || '').includes('flights_number_departure_date_unique')) {
+        return new AppError('Flight number already exists on this UTC departure date', StatusCodes.CONFLICT);
+    }
+    return error;
+}
+
+async function createFlight(data, userId) {
     if (!compareTime(data.arrivalTime, data.departureTime)) {
         throw new AppError(
             'Arrival time must be later than departure time',
@@ -15,8 +23,9 @@ async function createFlight(data) {
     }
 
     try {
-        return await flightRepository.create(data);
+        return await flightRepository.create(data, userId);
     } catch (error) {
+        error = flightConflict(error);
         if (error.name === 'TypeError') {
             throw new AppError(
                 'Cannot create a new flight',
@@ -46,7 +55,7 @@ async function getAllFlights(filters) {
     if (tripType && !filters.tripDate) {
         throw new AppError('Departure date (tripDate) is required', StatusCodes.BAD_REQUEST);
     }
-    if (tripType === 'R' && (!filters.returnDate || !filters.trips)) {
+    if (tripType === 'R' && (!filters.returnDate || (!filters.trips && !(filters.departureAirportId && filters.arrivalAirportId)))) {
         throw new AppError('Round trips require a return date and airport route', StatusCodes.BAD_REQUEST);
     }
     if (tripType !== 'R' && filters.returnDate !== undefined) {
@@ -65,6 +74,17 @@ async function getAllFlights(filters) {
         const end = new Date(start.getTime() + 86400000);
         return { [Op.gte]: start, [Op.lt]: end };
     }
+    if (filters.trips !== undefined && (filters.departureAirportId !== undefined || filters.arrivalAirportId !== undefined)) {
+        throw new AppError('Use trips or separate airport filters, not both', StatusCodes.BAD_REQUEST);
+    }
+    for (const field of ['departureAirportId', 'arrivalAirportId']) {
+        if (filters[field] !== undefined) {
+            if (typeof filters[field] !== 'string' || !/^[A-Za-z]{3}$/.test(filters[field])) {
+                throw new AppError(field + ' must be a three-letter airport code', StatusCodes.BAD_REQUEST);
+            }
+            customFilter[field] = filters[field].toUpperCase();
+        }
+    }
     if (filters.trips !== undefined) {
         if (typeof filters.trips !== 'string' || !/^[A-Za-z]{3}-[A-Za-z]{3}$/.test(filters.trips)) {
             throw new AppError('Trips must contain two airport codes, for example BOM-DEL', StatusCodes.BAD_REQUEST);
@@ -72,6 +92,25 @@ async function getAllFlights(filters) {
         const [departureAirportId, arrivalAirportId] = filters.trips.toUpperCase().split('-');
         customFilter.departureAirportId = departureAirportId;
         customFilter.arrivalAirportId = arrivalAirportId;
+    }
+    if (filters.price !== undefined && (filters.minPrice !== undefined || filters.maxPrice !== undefined)) {
+        throw new AppError('Use price or minPrice and maxPrice, not both', StatusCodes.BAD_REQUEST);
+    }
+    if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+        const bounds = {};
+        for (const [field, operator] of [['minPrice', Op.gte], ['maxPrice', Op.lte]]) {
+            const value = filters[field];
+            if (value !== undefined) {
+                if (typeof value !== 'string' || !/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
+                    throw new AppError(field + ' must be a non-negative whole number', StatusCodes.BAD_REQUEST);
+                }
+                bounds[operator] = Number(value);
+            }
+        }
+        if (bounds[Op.gte] !== undefined && bounds[Op.lte] !== undefined && bounds[Op.gte] > bounds[Op.lte]) {
+            throw new AppError('Minimum price cannot exceed maximum price', StatusCodes.BAD_REQUEST);
+        }
+        customFilter.price = bounds;
     }
     if (filters.price !== undefined) {
         if (typeof filters.price !== 'string' || !/^\d+-\d+$/.test(filters.price)) {
@@ -184,14 +223,54 @@ async function getFlight(id) {
     }
 }
 
-async function updateSeats(data) {
+function parseFlightTime(value) {
+    const match = typeof value === 'string' && /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
+    const date = match && new Date(value);
+    if (!date || !Number.isFinite(date.getTime()) || date.getUTCFullYear() < 1000 ||
+        new Date(match[1] + 'T00:00:00Z').toISOString().slice(0, 10) !== match[1]) {
+        throw new AppError('Use a valid ISO timestamp with a timezone', StatusCodes.BAD_REQUEST);
+    }
+    return date;
+}
+
+async function updateFlight(id, body, userId) {
+    const changes = {};
+    for (const [field, value] of Object.entries(body)) {
+        if (field === 'departureTime' || field === 'arrivalTime') {
+            changes[field] = parseFlightTime(value);
+        } else if (field === 'price' || field === 'airplaneId' || field === 'airlineId') {
+            if (!Number.isInteger(value) || value < 1 || value > 2147483647) {
+                throw new AppError(field + ' must be a positive integer', StatusCodes.BAD_REQUEST);
+            }
+            changes[field] = value;
+        } else if (field === 'departureAirportId' || field === 'arrivalAirportId') {
+            if (typeof value !== 'string' || !/^[A-Za-z]{3}$/.test(value)) {
+                throw new AppError('Use a three-letter airport code', StatusCodes.BAD_REQUEST);
+            }
+            changes[field] = value.toUpperCase();
+        } else if (field === 'cabinClass' && ['E', 'W', 'B', 'F', null].includes(value)) {
+            changes[field] = value;
+        } else if (field === 'boardingGate' && value === null) {
+            changes[field] = null;
+        } else if (['flightNumber', 'boardingGate', 'flightType'].includes(field) &&
+            typeof value === 'string' && value.trim() && value.trim().length <= 255) {
+            changes[field] = value.trim();
+        } else {
+            throw new AppError('Invalid or unsupported flight field: ' + field, StatusCodes.BAD_REQUEST);
+        }
+    }
+
+    try {
+        return await flightRepository.updateFlight(id, changes, userId);
+    } catch (error) {
+        throw flightConflict(error);
+    }
+}
+
+async function updateSeats(data, userId) {
     try {
         const { updated, flight } =
-            await flightRepository.updateRemainingSeats(
-                data.flightId,
-                data.seats,
-                data.dec
-            );
+            await flightRepository.updateSeatsForUser(data.flightId, data.seats, data.dec, userId);
 
         if (!flight) {
             throw new AppError('Flight not found', StatusCodes.NOT_FOUND);
@@ -215,5 +294,5 @@ async function updateSeats(data) {
 }
 
 module.exports={
-    createFlight, getAllFlights, getFlight, updateSeats
+    createFlight, getAllFlights, getFlight, updateFlight, updateSeats
 }
