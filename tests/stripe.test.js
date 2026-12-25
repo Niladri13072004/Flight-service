@@ -21,6 +21,7 @@ test('Stripe test payments require signed callbacks and settle once', async t =>
     const path = require.resolve('../src/models');
     require.cache[path] = { id: path, filename: path, loaded: true, exports: { User, Airline, sequelize, Booking, BookingConfirmation, Flight } };
 
+    await require('./seat-fixture')(t, sequelize, DataTypes);
     const sdk = require.cache[require.resolve('stripe')];
     t.after(() => { sdk.exports = Stripe; });
     sdk.exports = class extends Stripe {
@@ -56,7 +57,7 @@ test('Stripe test payments require signed callbacks and settle once', async t =>
             };
             this.invoices.attachPayment = async (id, params, options) => {
                 assert.equal(options.stripeAccount, 'acct_first');
-                assert.equal(params.payment_intent, 'pi_1');
+                assert.equal(params.payment_intent, invoice.metadata.paymentIntent);
                 invoice.status = 'paid';
                 invoice.amount_paid = invoice.total;
                 invoice.invoice_pdf = 'https://pay.stripe.com/test.pdf';

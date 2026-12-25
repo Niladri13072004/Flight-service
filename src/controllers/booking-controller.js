@@ -24,6 +24,7 @@ async function createBooking(req, res) {
             noOfSeats: numeric(req.body?.noOfSeats)
         }, req.get('x-idempotency-key'));
         const data = booking.toJSON();
+        delete data.seatFailure;
         delete data.reservationKey;
         delete data.paymentKey;
         delete data.stripeIntentId;
@@ -85,6 +86,7 @@ async function downloadInvoice(req, res) {
 async function cancelBooking(req, res) {
     try {
         const data = await BookingService.cancelCustomerBooking(numeric(req.params.id), req.user.id);
+        if (data.seatState === 'release_pending') res.status(202);
         return res.json({ ...SuccessResponse, data });
     } catch (error) {
         return sendError(res, error);

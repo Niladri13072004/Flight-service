@@ -18,6 +18,7 @@ test('payment outbox, broker retries, delivery deduplication and cancellation', 
     const airline = await Airline.create({ name: 'Test airline', stripeAccountId: 'acct_first' });
     const path = require.resolve('../src/models');
     require.cache[path] = { id: path, filename: path, loaded: true, exports: { Airline, sequelize, Booking, BookingConfirmation, User, Flight } };
+    await require('./seat-fixture')(t, sequelize, DataTypes);
     const service = require('../src/services/booking-service');
     const { publishPending, consume } = require('../src/services/booking-confirmations');
     const user = await User.create({ email: 'customer@example.test', passwordHash: 'unused' });

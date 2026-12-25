@@ -22,7 +22,7 @@ class BookingRepository {
     }
 
     listOwned(userId) {
-        return Booking.findAll({ where: { userId }, order: [['createdAt', 'DESC'], ['id', 'DESC']] });
+        return Booking.findAll({ where: { userId, seatState: { [Op.ne]: 'rejected' } }, order: [['createdAt', 'DESC'], ['id', 'DESC']] });
     }
 
     async expiredIds(cutoff) {

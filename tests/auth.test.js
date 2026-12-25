@@ -18,6 +18,7 @@ test('signup, login, role changes, authorization and booking ownership', async t
     await Flight.create({ airlineId: airline.id, id: 1, totalSeats: 10, price: 100 });
     const path = require.resolve('../src/models');
     require.cache[path] = { id: path, filename: path, loaded: true, exports: { Airline, User, Booking, Flight, sequelize, BookingConfirmation } };
+    await require('./seat-fixture')(t, sequelize, DataTypes);
     const app = express();
     app.use(express.json());
     app.use('/api/v1', require('../src/routes/v1'));

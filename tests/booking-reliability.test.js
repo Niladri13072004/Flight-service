@@ -16,6 +16,7 @@ async function fixture(t) {
     await Flight.create({ airlineId: airline.id, id: 1, totalSeats: 4, price: 100 });
     const path = require.resolve('../src/models');
     require.cache[path] = { id: path, filename: path, loaded: true, exports: { Airline, sequelize, Flight, Booking, BookingConfirmation } };
+    const server = await require('./seat-fixture')(t, sequelize, DataTypes);
     for (const name of ['services/booking-service', 'repositories/booking-repository', 'repositories/flight-repository']) {
         delete require.cache[require.resolve('../src/' + name)];
     }
@@ -24,13 +25,13 @@ async function fixture(t) {
     const age = id => Booking.update({ createdAt: new Date(Date.now() - 301000) }, {
         where: { id }, silent: true
     });
-    return { service, Booking, seats, age };
+    return { service, Booking, seats, age, server };
 }
 
 const request = { flightId: 1, userId: 7, noOfSeats: 2 };
 const payment = bookingId => ({ bookingId, userId: 7, totalCost: 200 });
 
-test('a failed booking insert rolls back the seat deduction', async t => {
+test('a failed booking insert leaves inventory untouched', async t => {
     const { service, Booking, seats } = await fixture(t);
     Booking.addHook('beforeCreate', () => { throw new Error('Write failed'); });
     await assert.rejects(service.createBooking(request), /Write failed/);
@@ -123,4 +124,82 @@ test('HTTP retries replay the original booking and payment across service reload
     assert.equal((await post('/payments', { ...data, totalCost: 1 }, 'pay')).status, 400);
     assert.equal((await Booking.findByPk(second.body.data.id)).status, 'initiated');
     assert.equal(await seats(), 0);
+});
+
+test('lost HTTP replies and a booking restart recover the original price and release once', async t => {
+    const { service, Booking, seats, server } = await fixture(t);
+    let lose = true;
+    server.prependListener('request', (req, res) => {
+        if (!lose) return;
+        lose = false;
+        res.end = () => res.destroy();
+    });
+    await assert.rejects(service.createBooking(request, 'lost'), error => error.statusCode === 503);
+    assert.equal(await seats(), 2);
+    const pending = await Booking.findOne();
+    assert.equal(pending.seatState, 'reserve_pending');
+    await assert.rejects(service.makePayment(payment(pending.id), 'pay'), error => error.statusCode === 400);
+    await require('../src/models').Flight.update({ price: 500 }, { where: { id: 1 } });
+    delete require.cache[require.resolve('../src/services/booking-service')];
+    const restarted = require('../src/services/booking-service');
+    await restarted.recoverOperations();
+    const held = await restarted.createBooking(request, 'lost');
+    assert.equal(held.totalCost, 200);
+    assert.equal(held.seatState, 'held');
+    assert.equal(await seats(), 2);
+    lose = true;
+    assert.equal((await restarted.cancelCustomerBooking(held.id, 7)).seatState, 'release_pending');
+    assert.equal(await seats(), 4);
+    await restarted.recoverOperations();
+    await restarted.cancelCustomerBooking(held.id, 7);
+    assert.equal((await held.reload()).seatState, 'released');
+    assert.equal(await seats(), 4);
+});
+
+test('flight outage leaves history available and late success schedules one refund', async t => {
+    const { service, Booking, seats, server } = await fixture(t);
+    const stripe = require('../src/services/stripe-payment');
+    const original = stripe.refund;
+    let attempts = 0;
+    stripe.refund = async () => {
+        if (++attempts === 1) throw new Error('Refund unavailable');
+        return 'refunded';
+    };
+    t.after(() => { stripe.refund = original; });
+    const held = await service.createBooking(request, 'outage');
+    await service.makePayment(payment(held.id), 'outage-pay');
+    const port = server.address().port;
+    await new Promise(resolve => server.close(resolve));
+    assert.equal((await service.cancelCustomerBooking(held.id, 7)).seatState, 'release_pending');
+    await assert.rejects(confirm(service, held), /Refund unavailable/);
+    await confirm(service, held);
+    assert.equal((await held.reload()).paymentStatus, 'refund_due');
+    assert.equal((await service.listBookings(7))[0].status, 'cancelled');
+    assert.equal(await seats(), 2);
+    await assert.rejects(service.createBooking(request, 'offline'), e => e.statusCode === 503);
+    const delayed = await Booking.findOne({ where: { reservationKey: 'offline' } });
+    await service.cancelCustomerBooking(delayed.id, 7);
+    server.listen(port, '127.0.0.1');
+    await require('node:events').once(server, 'listening');
+    await service.recoverOperations();
+    await service.recoverOperations();
+    assert.equal((await held.reload()).paymentStatus, 'refunded');
+    assert.equal((await delayed.reload()).seatState, 'released');
+    assert.equal(attempts, 2);
+    assert.equal(await seats(), 4);
+    const late = await fetch(require('../src/config').ServerConfig.FLIGHT_SERVICE_URL + '/api/v1/internal/seats/reserve', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-flight-service-token': process.env.FLIGHT_SERVICE_TOKEN },
+        body: JSON.stringify({ bookingId: delayed.id, flightId: 1, noOfSeats: 2 })
+    });
+    assert.equal(late.status, 409);
+    assert.equal(await seats(), 4);
+});
+
+test('a declined reservation stays declined even after seats become available', async t => {
+    const { service, seats } = await fixture(t);
+    const held = await service.createBooking({ ...request, noOfSeats: 4 });
+    await assert.rejects(service.createBooking(request, 'declined'), /Not enough seats/);
+    await service.cancelCustomerBooking(held.id, 7);
+    await assert.rejects(service.createBooking(request, 'declined'), /Not enough seats/);
+    assert.equal(await seats(), 4);
 });

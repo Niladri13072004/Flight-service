@@ -16,6 +16,8 @@ module.exports = (sequelize, DataTypes) => {
     }
   }
   Booking.init({
+    seatState: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'held' },
+    seatFailure: DataTypes.STRING(255),
     reservationKey: {type: DataTypes.STRING(255).BINARY, unique: true},
     stripeAccountId: { type: DataTypes.STRING(255).BINARY, allowNull: true },
     stripeIntentId: { type: DataTypes.STRING(255).BINARY, unique: true },

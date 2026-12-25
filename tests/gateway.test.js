@@ -17,6 +17,7 @@ test('gateway routes, authorization, request forwarding and service failures', a
     await Flight.create({ airlineId: airline.id, id: 1, totalSeats: 5, price: 100 });
     const modelPath = require.resolve('../src/models');
     require.cache[modelPath] = { id: modelPath, filename: modelPath, loaded: true, exports: { Airline, User, Booking, Flight, sequelize } };
+    await require('./seat-fixture')(t, sequelize, DataTypes);
     function service(routes) {
         const app = express();
         app.use(express.json());

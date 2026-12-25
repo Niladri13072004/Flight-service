@@ -16,7 +16,7 @@ test('gateway connects independently routed services with MySQL', { timeout: 120
     try {
         await connection.query(`CREATE DATABASE \`${name}\``);
         created = true;
-        const env = { ...process.env, NODE_ENV: 'test', DB_NAME: name, JWT_SECRET: 'temporary-test-secret-at-least-32-bytes' };
+        const env = { ...process.env, NODE_ENV: 'test', DB_NAME: name, FLIGHT_SERVICE_TOKEN: randomBytes(32).toString('hex'), JWT_SECRET: 'temporary-test-secret-at-least-32-bytes' };
         const cli = require.resolve('sequelize-cli/lib/sequelize');
         for (const command of ['db:migrate', 'db:seed:all']) {
             const result = spawnSync(process.execPath, [cli, command], { cwd: path.resolve(__dirname, '..'), env, encoding: 'utf8', windowsHide: true });
@@ -207,7 +207,7 @@ test('gateway connects independently routed services with MySQL', { timeout: 120
         const createdCity = await call(gateway, 'POST', cities, { name: '  Pune  ' }, token);
         assert.equal(createdCity.status, 201);
         const city = cities + '/' + createdCity.body.data.id;
-        assert.equal((await call(gateway, 'GET', city)).body.data.name, 'Pune');
+        assert.equal((await call(flight, 'GET', city)).body.data.name, 'Pune');
         assert.equal((await call(gateway, 'PATCH', city, { name: 'Bengaluru' }, token)).status, 409);
         assert.equal((await call(flight, 'PATCH', city, { name: ' ' }, token)).status, 400);
         assert.equal((await call(gateway, 'PATCH', city, { name: 'Mumbai' }, token)).body.data.name, 'Mumbai');
@@ -234,6 +234,53 @@ test('gateway connects independently routed services with MySQL', { timeout: 120
         assert.equal(saved.departureTime, '2030-01-20T06:30:00.000Z');
         assert.equal(saved.totalSeats, 4);
         assert.equal((await call(gateway, 'PATCH', '/api/v1/flights/1/seats', { seats: 1 }, token)).status, 200);
+
+        const internal = '/api/v1/internal/seats/reserve';
+        assert.equal((await call(flight, 'POST', internal, {})).status, 401);
+        assert.equal((await call(gateway, 'POST', internal, {}, token)).status, 404);
+        const reserve = key => call(booking, 'POST', '/api/v1/bookings', { flightId: 1, noOfSeats: 2 }, token, key);
+        const attempts = await Promise.all([reserve('race-a'), reserve('race-a'), reserve('race-b')]);
+        assert.equal(attempts[0].status, attempts[1].status);
+        assert.deepEqual([attempts[0].status, attempts[2].status].sort(), [200, 400]);
+        const winner = attempts.find(result => result.status === 200).body.data;
+        const inventory = async () => (await connection.query('SELECT totalSeats FROM Flights WHERE id=1'))[0][0].totalSeats;
+        assert.equal(await inventory(), 1);
+        const cancel = () => call(booking, 'POST', '/api/v1/bookings/' + winner.id + '/cancel', {}, token);
+        const cancellations = await Promise.all([cancel(), cancel()]);
+        assert.ok(cancellations.every(r => r.status === 200 && r.body.data.seatState === 'released'));
+        assert.equal(await inventory(), 3);
+
+        // Race a successful payment callback against cancellation with the real MySQL row locks.
+        const prior = { DB_NAME: process.env.DB_NAME, FLIGHT_SERVICE_URL: process.env.FLIGHT_SERVICE_URL,
+            FLIGHT_SERVICE_TOKEN: process.env.FLIGHT_SERVICE_TOKEN };
+        process.env.DB_NAME = name;
+        process.env.FLIGHT_SERVICE_URL = flight;
+        process.env.FLIGHT_SERVICE_TOKEN = settings.FLIGHT_SERVICE_TOKEN;
+        const { sequelize, Booking } = require('../src/models');
+        sequelize.options.logging = false;
+        try {
+            const { confirm } = require('./stripe-fixture');
+            const service = require('../src/services/booking-service');
+            let refunds = 0;
+            require('../src/services/stripe-payment').refund = async () => { refunds++; return 'refunded'; };
+            const ticket = (await reserve('payment-race')).body.data;
+            await service.makePayment({ bookingId: ticket.id, userId: ticket.userId, totalCost: ticket.totalCost }, 'race-pay');
+            const pending = await Booking.findByPk(ticket.id);
+            await Promise.all([confirm(service, pending), service.cancelCustomerBooking(ticket.id, ticket.userId)]);
+            await confirm(service, pending);
+            await service.recoverOperations();
+            assert.equal((await pending.reload()).status, 'cancelled');
+            assert.equal(pending.seatState, 'released');
+            assert.equal(pending.paymentStatus, 'refunded');
+            assert.equal(refunds, 1);
+            assert.equal(await inventory(), 3);
+        } finally {
+            await sequelize.close();
+            for (const [key, value] of Object.entries(prior)) {
+                if (value === undefined) delete process.env[key];
+                else process.env[key] = value;
+            }
+        }
     } finally {
         await Promise.all(children.map(child => {
             if (child.exitCode !== null) return Promise.resolve();

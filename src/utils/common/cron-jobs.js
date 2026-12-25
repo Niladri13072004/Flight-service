@@ -1,5 +1,5 @@
 const cron = require('node-cron');
-const { cancelOldBookking } = require('../../services/booking-service');
+const { cancelOldBookking, recoverOperations } = require('../../services/booking-service');
 
 const { issuePendingInvoices } = require('../../services/stripe-payment');
 
@@ -14,6 +14,16 @@ function scheduleCrons() {
 
     cron.schedule('* * * * *', expireBookings, { noOverlap: true });
     void expireBookings();
+
+    async function recover() {
+        try {
+            await recoverOperations();
+        } catch (error) {
+            console.error('Booking recovery failed:', error.name);
+        }
+    }
+    cron.schedule('*/15 * * * * *', recover, { noOverlap: true });
+    void recover();
 
     async function issueInvoices() {
         try {

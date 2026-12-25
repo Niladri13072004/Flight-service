@@ -108,6 +108,49 @@ class FlightRepository extends CrudRepository{
         });
     }
 
+    async seatOperation(action, request) {
+        const { SeatReservation } = require('../models');
+        const { bookingId, flightId, noOfSeats } = request;
+        return Flight.sequelize.transaction(async transaction => {
+            // Serialize all inventory changes for this flight, including first deliveries.
+            const flight = await Flight.findByPk(flightId, { transaction, lock: transaction.LOCK.UPDATE });
+            const record = await SeatReservation.findByPk(bookingId, { transaction, lock: transaction.LOCK.UPDATE });
+            if (record && (record.flightId !== flightId || record.noOfSeats !== noOfSeats)) {
+                throw new AppError('Reservation details differ', 409);
+            }
+            if (action === 'release') {
+                if (!record) {
+                    // A delayed reserve must never take seats after cancellation.
+                    await SeatReservation.create({ ...request, released: true }, { transaction });
+                } else if (!record.released) {
+                    if (flight) await flight.increment('totalSeats', { by: noOfSeats, transaction });
+                    await record.update({ released: true }, { transaction });
+                }
+                return { released: true };
+            }
+            if (record?.failure) return { failure: record.failure };
+            if (record?.released) throw new AppError('Reservation already released', 409);
+            if (record) return { totalCost: record.totalCost, stripeAccountId: record.stripeAccountId };
+            // Persist refusals too. A retry must not acquire seats after a rejection.
+            const reject = async failure => {
+                await SeatReservation.create({ ...request, failure, released: true }, { transaction });
+                return { failure };
+            };
+            if (!flight) return reject('404|Flight not found');
+            if (flight.totalSeats < noOfSeats) return reject('400|Not enough seats available');
+            if (!flight.airlineId) return reject('409|Flight has no selling airlineId');
+            const airline = await this.requireAirline(flight.airlineId, transaction);
+            const totalCost = flight.price * noOfSeats;
+            if (!Number.isInteger(totalCost) || totalCost < 1 || totalCost > 2147483647) {
+                return reject('400|Invalid booking amount');
+            }
+            const result = { totalCost, stripeAccountId: airline.stripeAccountId };
+            await flight.decrement('totalSeats', { by: noOfSeats, transaction });
+            await SeatReservation.create({ ...request, ...result }, { transaction });
+            return result;
+        });
+    }
+
     async updateSeatsForUser(flightId, seats, dec, userId) {
         return Flight.sequelize.transaction(async transaction => {
             const actor = await this.flightManager(userId, transaction);
