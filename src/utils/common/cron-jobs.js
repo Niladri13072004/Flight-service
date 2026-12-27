@@ -1,5 +1,5 @@
 const cron = require('node-cron');
-const { cancelOldBookking, recoverOperations } = require('../../services/booking-service');
+const { cancelOldBookking, recoverOperations, reconcilePayments } = require('../../services/booking-service');
 
 const { issuePendingInvoices } = require('../../services/stripe-payment');
 
@@ -24,6 +24,16 @@ function scheduleCrons() {
     }
     cron.schedule('*/15 * * * * *', recover, { noOverlap: true });
     void recover();
+
+    async function reconcile() {
+        try {
+            await reconcilePayments();
+        } catch (error) {
+            console.error('Payment reconciliation sweep failed:', error.name);
+        }
+    }
+    cron.schedule('* * * * *', reconcile, { noOverlap: true });
+    void reconcile();
 
     async function issueInvoices() {
         try {

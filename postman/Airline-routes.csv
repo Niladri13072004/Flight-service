@@ -1,0 +1,16 @@
+customerEmail,route,internationalRoute,paidId,refundedId,failedId,expiredId
+customer1@airline.example.test,DEL-BOM,DEL-DXB,1,5,3,71
+customer2@airline.example.test,DEL-BLR,BOM-DXB,7,11,9,72
+customer3@airline.example.test,BOM-BLR,BOM-AUH,41,49,44,73
+customer4@airline.example.test,CCU-HYD,DEL-DOH,96,104,100,74
+customer5@airline.example.test,MAA-DEL,DEL-RUH,94,102,98,75
+customer6@airline.example.test,DEL-CCU,BOM-MCT,88,92,90,76
+customer7@airline.example.test,DEL-HYD,BOM-BAH,67,86,69,77
+customer8@airline.example.test,CCU-BLR,BOM-KWI,61,65,63,78
+customer9@airline.example.test,LKO-GOI,SHJ-COK,55,59,57,79
+customer10@airline.example.test,PNQ-GOI,AUH-BLR,47,53,51,80
+customer11@airline.example.test,BOM-GOX,JED-HYD,37,43,39,81
+customer12@airline.example.test,DEL-AMD,DEL-LHR,31,35,33,82
+customer13@airline.example.test,AMD-BOM,BOM-LHR,25,29,27,83
+customer14@airline.example.test,BLR-COK,DEL-FRA,19,23,21,84
+customer15@airline.example.test,DEL-JAI,DEL-CDG,13,17,15,85

@@ -1,4 +1,5 @@
 const Stripe = require('stripe');
+const { paymentAccount, paymentTotal } = require('./itinerary');
 const AppError = require('../utils/errors/app-error');
 
 function client() {
@@ -27,19 +28,22 @@ async function ticketCustomer(stripe, booking, options, transaction) {
     return customer.id;
 }
 
-async function start(booking, transaction) {
+async function start(booking, transaction, legs) {
     const stripe = client();
     try {
-        const stripeAccount = booking.stripeAccountId || undefined;
+        const stripeAccount = paymentAccount(booking);
         if (booking.stripeIntentId) return await stripe.paymentIntents.retrieve(booking.stripeIntentId, {}, { stripeAccount });
-        await checkSeller(stripe, stripeAccount);
+        for (const seller of new Set(legs.map(leg => leg.stripeAccountId))) {
+            await checkSeller(stripe, seller);
+        }
         const key = 'airline-booking-' + booking.id + '-' + booking.createdAt.getTime();
         const customer = await ticketCustomer(stripe, booking, {
             stripeAccount, idempotencyKey: key + '-customer'
         }, transaction);
         return await stripe.paymentIntents.create({
             customer,
-            amount: booking.totalCost * 100,
+            amount: paymentTotal(booking) * 100,
+            ...(booking.journey?.split ? { transfer_group: booking.journey.id } : {}),
             currency: 'inr',
             metadata: { bookingId: String(booking.id), userId: String(booking.userId) }
         }, { stripeAccount, idempotencyKey: key });
@@ -49,10 +53,44 @@ async function start(booking, transaction) {
     }
 }
 
+async function retrieveIntent(booking) {
+    return client().paymentIntents.retrieve(booking.stripeIntentId, {}, { stripeAccount: paymentAccount(booking) });
+}
+
+async function transfer(booking, leg) {
+    const stripe = client();
+    const intent = await stripe.paymentIntents.retrieve(booking.stripeIntentId, {
+        expand: ['latest_charge.balance_transaction']
+    });
+    const charge = intent.latest_charge;
+    const settlement = charge?.balance_transaction;
+    if (intent.livemode !== false || intent.status !== 'succeeded' ||
+        intent.amount_received !== paymentTotal(booking) * 100 ||
+        !Number.isSafeInteger(settlement?.amount) || settlement.amount <= 0) {
+        throw new Error('Invalid trip payment or settlement');
+    }
+    // Stripe requires the transfer currency to match the charge's balance transaction.
+    // Give the return leg the rounding remainder so the two shares sum exactly.
+    const outbound = Math.round(settlement.amount * booking.totalCost / paymentTotal(booking));
+    const amount = leg.id === booking.id ? outbound : settlement.amount - outbound;
+    const result = await stripe.transfers.create({
+        amount, currency: settlement.currency, destination: leg.stripeAccountId,
+        source_transaction: charge.id, transfer_group: booking.journey.id,
+        metadata: { bookingId: String(leg.id) }
+    }, { idempotencyKey: 'airline-transfer-' + intent.id + '-' + leg.id + '-' + settlement.currency });
+    return result.id;
+}
+
+async function reverseTransfer(leg) {
+    await client().transfers.createReversal(leg.transferId, {}, {
+        idempotencyKey: 'airline-reversal-' + leg.transferId
+    });
+}
+
 async function refund(booking) {
     const intent = booking.stripeIntentId;
     const result = await client().refunds.create({ payment_intent: intent }, {
-        stripeAccount: booking.stripeAccountId || undefined,
+        stripeAccount: paymentAccount(booking),
         idempotencyKey: 'airline-refund-' + intent
     });
     if (!['succeeded', 'pending'].includes(result.status)) throw new Error('Stripe refund failed');
@@ -61,10 +99,10 @@ async function refund(booking) {
 
 async function issueInvoice(booking) {
     const stripe = client();
-    const account = { stripeAccount: booking.stripeAccountId || undefined };
+    const account = { stripeAccount: paymentAccount(booking) };
     const options = step => ({ ...account, idempotencyKey: 'ticket-' + booking.stripeIntentId + '-' + step });
     const intent = await stripe.paymentIntents.retrieve(booking.stripeIntentId, {}, account);
-    const amount = booking.totalCost * 100;
+    const amount = paymentTotal(booking) * 100;
     if (intent.livemode !== false || intent.status !== 'succeeded' || intent.amount_received !== amount ||
         intent.currency !== 'inr' || intent.metadata.bookingId !== String(booking.id) ||
         intent.metadata.userId !== String(booking.userId)) throw new Error('Payment mismatch');
@@ -90,7 +128,9 @@ async function issueInvoice(booking) {
         if (invoice.lines.data.length === 0) {
             await stripe.invoiceItems.create({
                 invoice: invoice.id, customer: invoice.customer, amount, currency: 'inr',
-                description: `Booking #${booking.id} · Flight #${booking.flightId} · ${booking.noOfSeats} seat(s)`
+                description: booking.journey?.bookingIds
+                    ? `Round trip #${booking.id} · Flights #${booking.journey.flightIds.join(' and #')} · ${booking.noOfSeats} seat(s) per flight`
+                    : `Booking #${booking.id} · Flight #${booking.flightId} · ${booking.noOfSeats} seat(s)`
             }, options('item'));
         }
         invoice = await stripe.invoices.finalizeInvoice(invoice.id, { auto_advance: false }, options('finalize'));
@@ -130,7 +170,7 @@ async function invoicePdf(booking) {
     const stripe = client();
     try {
         const invoice = await stripe.invoices.retrieve(booking.stripeInvoiceId, {}, {
-            stripeAccount: booking.stripeAccountId || undefined
+            stripeAccount: paymentAccount(booking)
         });
         if (invoice.status !== 'paid' || invoice.livemode !== false ||
             invoice.metadata.bookingId !== String(booking.id) || invoice.metadata.paymentIntent !== booking.stripeIntentId ||
@@ -179,4 +219,4 @@ async function webhook(req, res) {
     return res.json({ received: true });
 }
 
-module.exports = { issuePendingInvoices, invoicePdf, start, refund, webhook, checkSeller };
+module.exports = { retrieveIntent, transfer, reverseTransfer, issuePendingInvoices, invoicePdf, start, refund, webhook, checkSeller };

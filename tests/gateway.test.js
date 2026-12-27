@@ -51,6 +51,37 @@ test('gateway routes, authorization, request forwarding and service failures', a
     assert.equal((await request(bookingUrl, 'GET', '/api/v1/bookings')).status, 401);
     assert.equal((await request(flightUrl, 'PATCH', '/api/v1/flights/1/seats', { seats: 1 }, token)).status, 403);
     assert.equal((await request(gatewayUrl, 'GET', '/api/v1/info')).status, 200);
+    const home = await fetch(gatewayUrl + '/');
+    assert.equal(home.url, gatewayUrl + '/flights');
+    assert.match(await home.text(), /SkyRoute/);
+    for (const path of ['/flights/booking/review/', '/flights/booking/passenger-details/']) {
+        const page = await fetch(gatewayUrl + path);
+        assert.equal(page.status, 200);
+        assert.match(await page.text(), /SkyRoute/);
+    }
+    for (const path of ["/flights/LET'S_GO", '/flights/LET%27S_GO']) {
+        const walk = await fetch(gatewayUrl + path, { redirect: 'error' });
+        assert.equal(walk.status, 200);
+        const html = await walk.text();
+        assert.match(html, /<iframe[^>]+referrerpolicy="no-referrer"/);
+        assert.ok(html.includes('/airside-offline'));
+    }
+    const offline = await fetch(gatewayUrl + '/airside-offline');
+    assert.match(offline.headers.get('content-security-policy'), /sandbox allow-scripts/);
+    assert.match(await offline.text(), /Airport Walkthrough/);
+    const search = gatewayUrl + '/api/v1/flights?trips=CCU-DXB&tripDate=2027-01-27&tripType=O&paxType=A-1_C-0_I-0&cabinClass=E';
+    const browser = await fetch(search, { headers: { Accept: 'text/html,*/*;q=0.8' } });
+    assert.match(browser.headers.get('vary'), /Accept/);
+    assert.match(await browser.text(), /SkyRoute/);
+    // The gateway fixture only models seat inventory. Isolate catalog lookup.
+    const lookup = t.mock.method(require('../src/repositories/flight-repository').prototype, 'getAllFlights',
+        async filter => [{ from: filter.departureAirportId, to: filter.arrivalAirportId }]);
+    for (const Accept of ['application/json', '*/*']) {
+        const response = await fetch(search, { headers: { Accept } });
+        assert.equal(response.status, 200);
+        assert.deepEqual((await response.json()).data, [{ from: 'CCU', to: 'DXB' }]);
+    }
+    lookup.mock.restore();
     assert.equal((await request(gatewayUrl, 'GET', '/api/v1/flights/1?x=1')).status, 200);
     assert.equal((await request(gatewayUrl, 'GET', '/api/v1/bookings')).status, 401);
     assert.equal((await request(gatewayUrl, 'GET', '/api/v1/bookings', null, 'invalid')).status, 401);

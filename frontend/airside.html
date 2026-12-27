@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <title>SkyRoute · SkyRoute</title>
+  <style>
+    @font-face { font-family: Manrope; src: url(/manrope.woff2) }
+    body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; background:#101821; color:white; font:14px Manrope, sans-serif }
+    nav { display:flex; align-items:center; gap:16px; padding:10px clamp(12px,4vw,56px); background:#102c49 }
+    strong { font-size:18px; letter-spacing:-.6px; margin-right:auto }
+    strong::before { content:"✈"; color:#ff7442; margin-right:8px }
+    a,button { color:inherit; font:inherit; cursor:pointer; background:none; text-decoration:none; border:0; padding:9px }
+    a { background:white; color:#102c49; border-radius:20px; font-weight:700; padding-inline:16px }
+    button:hover { text-decoration:underline }
+    iframe { width:100%; flex:1; border:0 }
+    @media(max-width:480px) { nav { gap:4px; font-size:12px } strong { font-size:15px } }
+  </style>
+</head>
+<body>
+  <nav aria-label="SkyRoute">
+    <strong>SkyRoute</strong>
+  </nav>
+  <iframe title="SkyRoute airport walkthrough" referrerpolicy="no-referrer"
+    sandbox="allow-scripts allow-pointer-lock" allow="fullscreen"
+    src="/airside-offline"></iframe>
+</body>
+</html>

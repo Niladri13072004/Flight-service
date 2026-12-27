@@ -20,6 +20,45 @@ function credentials(req, res, next) {
     next();
 }
 
+router.post('/google', async (req, res, next) => {
+    const idToken = req.body?.idToken;
+    if (typeof idToken !== 'string' || idToken.length > 16384 || !idToken) {
+        return res.status(400).json({ success: false, message: 'A Firebase ID token is required' });
+    }
+    try {
+        let identity;
+        try { identity = await require('../../services/firebase-auth').verifyFirebaseToken(idToken); }
+        catch (error) {
+            if (error.statusCode === 503) return res.status(503).json({ success: false, message: error.message });
+            return res.status(401).json({ success: false, message: 'Google sign-in could not be verified' });
+        }
+        if (identity.firebase?.sign_in_provider !== 'google.com' || identity.email_verified !== true ||
+            typeof identity.email !== 'string' || identity.email.length > 254 ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity.email) ||
+            typeof identity.uid !== 'string' || !identity.uid || identity.uid.length > 128) {
+            return res.status(401).json({ success: false, message: 'A verified Google account is required' });
+        }
+        const { User } = require('../../models');
+        let user = await User.findOne({ where: { firebaseUid: identity.uid } });
+        if (!user) {
+            const email = identity.email.trim().toLowerCase();
+            if (await User.findOne({ where: { email } })) {
+                return res.status(409).json({ success: false, message: 'An account with this email already exists. Sign in with your password.' });
+            }
+            try {
+                user = await User.create({ email, firebaseUid: identity.uid,
+                    passwordHash: await bcrypt.hash(require('crypto').randomBytes(32).toString('hex'), 12), role: 'customer' });
+            } catch (error) {
+                if (!(error instanceof UniqueConstraintError)) throw error;
+                user = await User.findOne({ where: { firebaseUid: identity.uid } });
+                if (!user) return res.status(409).json({ success: false, message: 'An account with this email already exists. Sign in with your password.' });
+            }
+        }
+        const token = jwt.sign({ sub: user.id }, secret(), { algorithm: 'HS256', expiresIn: '1h' });
+        res.json({ success: true, data: { token, user: { id: user.id, email: user.email, role: user.role, roles: rolesFor(user) } } });
+    } catch (error) { next(error); }
+});
+
 router.post('/signup', credentials, async (req, res, next) => {
     try {
         const { email, password } = req.credentials;

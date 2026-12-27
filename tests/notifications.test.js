@@ -61,6 +61,7 @@ test('payment outbox, broker retries, delivery deduplication and cancellation', 
     assert.equal(emails.length, 1);
     assert.equal(emails[0].to, user.email);
     assert.match(emails[0].text, /AB123/);
+    assert.equal(emails[0].attachments[0].content.subarray(0, 5).toString(), '%PDF-');
     assert.ok((await BookingConfirmation.findByPk(booking.id)).sentAt);
 
     const cancelled = await reserve();
@@ -76,14 +77,29 @@ test('payment outbox, broker retries, delivery deduplication and cancellation', 
     await publish();
     await consume(channel, messages[3], { sendMail: async () => { throw new Error('SMTP offline'); } }, 'sender@example.test');
     const event = await BookingConfirmation.findByPk(retry.id);
-    assert.equal(event.attempts, 1);
-    assert.equal(event.publishedAt, null);
+    assert.equal(event.attempts, 0);
+    assert.ok(event.sendingAt);
+    assert.equal(event.sentAt, null);
+    await receive(messages[3]);
     await publish();
     assert.equal(messages.length, 4);
-    await event.update({ nextAttemptAt: new Date(0) });
+    assert.equal(emails.length, 1);
+
+    // SMTP acceptance followed by a failed database write must never resend.
+    const accepted = await reserve();
+    await pay(accepted);
     await publish();
-    await receive(messages[3]);
+    let sent = 0;
+    BookingConfirmation.addHook('beforeBulkUpdate', 'sent-fails', options => {
+        if (options.attributes.sentAt) throw new Error('Database unavailable');
+    });
+    await consume(channel, messages[4], { sendMail: async () => { sent++; return { accepted: [user.email] }; } }, 'sender@example.test');
+    BookingConfirmation.removeHook('beforeBulkUpdate', 'sent-fails');
     await receive(messages[4]);
-    assert.equal(emails.length, 2);
+    assert.equal(sent, 1);
+    assert.equal(emails.length, 1);
+    const unresolved = await BookingConfirmation.findByPk(accepted.id);
+    assert.ok(unresolved.sendingAt);
+    assert.equal(unresolved.sentAt, null);
     await receive({ content: Buffer.from('invalid') });
 });

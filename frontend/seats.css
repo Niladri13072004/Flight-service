@@ -1,0 +1,143 @@
+.seat-page {
+  background: #edf3f8;
+  min-height: calc(100vh - 75px);
+  padding: 28px 0;
+}
+.seat-grid {
+  display: grid;
+  grid-template-columns: minmax(310px, 365px) minmax(0, 1fr);
+  max-width: 1160px;
+  width: 94%;
+  gap: 32px;
+  margin: auto;
+}
+.seat-side > a {
+  justify-content: flex-start;
+  font-size: 14px;
+}
+.seat-side h1 { font-size: 30px; margin: 14px 0 20px; letter-spacing: -1px; }
+.leg-switch, .deck-nav { display: flex; gap: 5px; }
+.leg-switch button, .deck-nav button {
+  border-radius: 9px;
+  padding: 10px 6px;
+  flex: 1;
+  font-size: 13px;
+  gap: 5px;
+}
+.leg-switch button[aria-pressed=true] { background: var(--ink); color: white; }
+.seat-card { padding: 18px; margin: 12px 0; border-radius: 16px; }
+.seat-info, .seat-total, .travellers button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.seat-info { font-size: 13px; margin-bottom: 16px; }
+.seat-info span { color: #007466; font-weight: 700; }
+.travellers { max-height: 25vh; overflow: auto; }
+.travellers button {
+  width: 100%;
+  padding: 15px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.travellers button + button { margin-top: 6px; }
+.travellers span { flex: 1; text-align: left; overflow-wrap: anywhere; }
+.travellers b { color: var(--blue); font-size: 13px; }
+.travellers [aria-pressed=true] { border-color: #3474bb; background: #edf6ff; }
+.seat-key {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  gap: 15px 4px;
+  padding-top: 18px;
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.seat-key span { display: flex; align-items: center; gap: 5px; }
+.seat-key i { width: 17px; height: 18px; border-radius: 5px; font-style: normal; text-align: center; }
+.seat-total { margin: 18px 0 12px; font-size: 13px; }
+.seat-total b { font-size: 23px; }
+#hold-seats { width: 100%; }
+.seat-back { margin-top: 12px; width: fit-content; }
+.plane-stage { position: relative; isolation: isolate; }
+.plane-stage::before {
+  content: '';
+  position: absolute;
+  inset: 16% 0 10%;
+  background: #d7e2ec;
+  clip-path: polygon(0 58%,50% 0,100% 58%,100% 78%,50% 54%,0 78%);
+  z-index: -1;
+}
+.deck-nav { background: white; border-radius: 12px; padding: 5px; margin-bottom: 12px; }
+.deck-nav svg { width: 13px; }
+.deck-nav button { color: var(--muted); }
+.deck-nav [aria-pressed=true] { color: var(--blue); background: #e6f2ff; }
+.deck {
+  position: relative;
+  height: max(480px, calc(100dvh - 200px));
+  overflow: auto;
+  scrollbar-color: #a7bacb transparent;
+}
+.fuselage {
+  width: min(100%, 476px);
+  margin: auto;
+  padding: 0 3% 100px;
+  background: white;
+  border: 8px solid #dce5ed;
+  border-radius: 50% 50% 40% 40% / 180px 180px 100px 100px;
+}
+.cockpit {
+  margin: 38px auto 26px;
+  height: 54px;
+  width: 52%;
+  background: linear-gradient(90deg,#58718a 23%,white 23% 25%,#364f69 25% 49%,white 49% 51%,#364f69 51% 75%,white 75% 77%,#58718a 77%);
+  clip-path: polygon(0 70%,25% 10%,75% 10%,100% 70%,92% 96%,72% 56%,28% 56%,8% 96%);
+}
+.cabin { padding: 18px 0 26px; border-top: 1px solid var(--line); }
+.cabin h3 { display: flex; justify-content: center; align-items: center; gap: 7px; font-size: 13px; text-transform: uppercase; letter-spacing: 2px; }
+.facilities { display: flex; justify-content: space-between; margin: 15px 0 8px; }
+.facilities span { display: grid; place-items: center; width: 19%; background: #f1f5f8; height: 34px; border-radius: 6px; color: #526a80; }
+.facilities span:first-child, .facilities span:last-child { color: #007466; width: 12%; }
+.seat-line { display: grid; grid-template-columns: 1fr 7% 1fr 7% 1fr; align-items: center; margin-top: 9px; }
+.cabin-W .seat-line, .cabin-B .seat-line, .cabin-F .seat-line { grid-template-columns: 1fr 8% 2fr 8% 1fr; }
+.bank { display: flex; justify-content: space-evenly; gap: 4px; min-width: 0; }
+.letters, .aisle { font-size: 11px; color: var(--muted); text-align: center; font-weight: 700; }
+.bank span { flex: 1; }
+.place {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  max-width: 58px;
+  font-size: clamp(10px, 1.2vw, 13px);
+  border-radius: 8px 8px 5px 5px;
+  box-shadow: inset 0 -4px #133f6820;
+}
+.place, .seat-key i { background: #ebf5ff; color: #194f86; border: 1px solid #76a7d9; }
+.place:disabled, .seat-key span:nth-child(2) i { background: #dee5ec; color: #64778b; border-color: transparent; opacity: 1; }
+.place:enabled:hover { border-color: var(--orange); color: #ac360b; background: #fff1ea; }
+.place[aria-pressed=true], .seat-key span:nth-child(3) i { background: #d93f12; border-color: #d93f12; color: white; }
+.place.other-person { background: var(--blue); border-color: var(--blue); }
+.locked { color: var(--muted); }
+.locked .place { background: #f1f3f6; }
+.cabin-F .place { height: 78px; max-width: 75px; border-radius: 16px; }
+.cabin-B .place { height: 59px; border-radius: 15px 7px; }
+.cabin-B .seat-line:nth-child(even) .bank:first-child, .cabin-B .seat-line:nth-child(odd) .bank:last-child { transform: translateY(8px); }
+.cabin-W .place { height: 49px; }
+@media(max-width: 850px) {
+  .seat-grid { display: flex; flex-direction: column; gap: 12px; max-width: 540px; }
+  .seat-side h1 { font-size: 24px; margin: 8px 0; }
+  .seat-page { padding: 12px 0; }
+  .seat-card { padding: 12px; margin: 6px 0; }
+  .seat-info, .seat-total { margin: 6px 0; }
+  .seat-key { margin-top: 8px; padding-top: 8px; gap: 6px 2px; font-size: 11px; }
+  .deck-nav button { font-size: 11px; padding: 6px 2px; }
+  .deck-nav { margin-bottom: 4px; }
+  .deck { height: 56dvh; }
+  .bank { gap: 2px; }
+  .fuselage { padding-inline: 2%; border-width: 4px; }
+  .seat-line { margin-top: 6px; }
+  .place { height: 36px; }
+}

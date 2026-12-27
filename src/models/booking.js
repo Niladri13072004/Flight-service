@@ -16,6 +16,9 @@ module.exports = (sequelize, DataTypes) => {
     }
   }
   Booking.init({
+    journey: DataTypes.JSON,
+    transferId: DataTypes.STRING(255),
+    transferState: DataTypes.STRING(20),
     seatState: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'held' },
     seatFailure: DataTypes.STRING(255),
     reservationKey: {type: DataTypes.STRING(255).BINARY, unique: true},
@@ -24,6 +27,7 @@ module.exports = (sequelize, DataTypes) => {
     stripeInvoiceId: { type: DataTypes.STRING(255).BINARY, unique: true },
     invoiceStatus: { type: DataTypes.STRING(12) },
     paymentStatus: { type: DataTypes.STRING(24) },
+    paymentCheckedAt: DataTypes.DATE,
     paymentKey: {type: DataTypes.STRING(255).BINARY, unique: true},
     flightId: {type:DataTypes.INTEGER,allowNull:false},
     userId: {type:DataTypes.INTEGER,allowNull:false},

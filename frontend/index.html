@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>SkyRoute · Flights</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="preload" as="font" href="/manrope.woff2" type="font/woff2" crossorigin />
+    <script src="/icons.js" defer></script>
+    <script type="module" src="/app.js"></script>
+    <link rel="stylesheet" href="/seats.css" />
+  </head>
+  <body>
+    <header>
+      <nav class="wrap" aria-label="Main">
+        <a href="#home" class="brand"><i></i>SkyRoute</a>
+        <a href="#home" class="tab" id="flights"><i data-lucide="plane"></i>Flights</a>
+        <a href="#trips" class="tab" id="trips"><i data-lucide="briefcase-business"></i>My trips</a>
+        <button id="account"></button>
+      </nav>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <dialog id="modal"></dialog>
+    <div role="status" id="notice" hidden></div>
+  </body>
+</html>

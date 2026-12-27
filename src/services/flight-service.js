@@ -36,7 +36,7 @@ async function createFlight(data, userId) {
     }
 }
 
-async function getAllFlights(filters) {
+async function getAllFlights(filters, schedule) {
     let customFilter = {};
     let sortFilter = [];
     if (filters.intl !== undefined && !['true', 'false'].includes(filters.intl)) {
@@ -149,7 +149,7 @@ async function getAllFlights(filters) {
 
     async function applyDate(filter, date, label) {
         const range = dateRange(date, label);
-        if (process.env.FLIGHT_SEARCH_AIRPORT_TIMEZONES !== 'true') {
+        if (!schedule && process.env.FLIGHT_SEARCH_AIRPORT_TIMEZONES !== 'true') {
             filter.departureTime = range;
             return;
         }
@@ -197,7 +197,9 @@ async function getAllFlights(filters) {
         });
     }
     try{
+        await schedule?.ensureDay(filters.tripDate, customFilter);
         if (returnFilter) {
+            await schedule?.ensureDay(filters.returnDate, returnFilter);
             const [outboundFlights, returnFlights] = await Promise.all([
                 flightRepository.getAllFlights(customFilter, sortFilter, filters.intl),
                 flightRepository.getAllFlights(returnFilter, sortFilter, filters.intl)

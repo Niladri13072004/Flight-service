@@ -21,6 +21,30 @@ function createGateway({ flightServiceUrl, bookingServiceUrl, rateLimitMax = 30,
         standardHeaders: 'draft-7',
         legacyHeaders: false
     });
+    const path = require('node:path');
+    const frontend = path.join(__dirname, '../frontend');
+    const showFlights = (req, res) => res.sendFile(path.join(frontend, 'index.html'));
+    app.get(['/', '/index.html'], (req, res) => res.redirect('/flights'));
+    app.get(['/flights', '/flights/booking/review/', '/flights/booking/passenger-details/', '/flights/booking/checkout/seats', '/payment/'], showFlights);
+    app.get(/^\/flights\/LET(?:'|%27)S_GO\/?$/, (req, res) => {
+        res.sendFile(path.join(frontend, 'airside.html'));
+    });
+    app.get('/airside-offline', (req, res) => {
+        res.set('Content-Security-Policy', "sandbox allow-scripts allow-pointer-lock; frame-ancestors 'self'");
+        res.sendFile(path.resolve(__dirname, '../assets/airside-offline.html'));
+    });
+    // Browser navigation and JSON search share the same public URL.
+    app.get('/api/v1/flights', (req, res, next) => {
+        res.vary('Accept');
+        if (req.query.trips && req.query.tripDate && req.accepts(['json', 'html']) === 'html') {
+            return showFlights(req, res);
+        }
+        next();
+    });
+    app.use(express.static(frontend));
+    app.get('/firebase-config.js', (req, res) => res.sendFile(path.resolve(__dirname, 'utils/firebase.js')));
+    app.get('/icons.js', (req, res) => res.sendFile(path.resolve(__dirname, '../node_modules/lucide/dist/umd/lucide.min.js')));
+    app.get('/manrope.woff2', (req, res) => res.sendFile(path.resolve(__dirname, '../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2')));
     app.use(limiter);
     app.get('/api/v1/info', InfoController.info);
 

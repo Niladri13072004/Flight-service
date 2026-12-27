@@ -14,6 +14,7 @@ router.post('/',
 router.get('/', 
         FlightController.getAllFlights);
 
+router.use(require('./travel'));
 router.get('/:id', 
         FlightController.getFlight);
 

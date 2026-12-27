@@ -14,6 +14,23 @@ Thumbs.db
 .postman
 .vscode
 docs
-postman
+/postman/*
+!/postman/Airline-Demo.md
+!/postman/Airline-routes.csv
+!/postman/collections/
+/postman/collections/*
+!/postman/collections/Airline-Demo.postman_collection.json
+!/postman/environments/
+/postman/environments/*
+!/postman/environments/Airline-Local.postman_environment.json
 STRIPE-PLAN.md
 combines.log
+.playwright-cli
+
+# Private files and test output
+.STRIPE-PLAN.md
+*service-account*.json
+*.pem
+*.key
+playwright-report/
+test-results/

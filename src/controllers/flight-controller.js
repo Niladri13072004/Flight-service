@@ -33,7 +33,8 @@ async function createFlight(req, res){
 
 async function getAllFlights(req, res) {
     try {
-        const flights = await FlightService.getAllFlights(req.query);
+        const schedule = require('../services/daily-schedule');
+        const flights = await FlightService.getAllFlights(req.query, schedule.enabled() ? schedule : null);
         return res
                 .status(StatusCodes.OK)
                 .json({

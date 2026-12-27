@@ -8,7 +8,8 @@ async function fixture(t) {
     const sequelize = new Sequelize({ dialect: 'sqlite', storage: ':memory:', logging: false });
     t.after(() => sequelize.close());
     const Airline = require('../src/models/airline')(sequelize, DataTypes);
-    const Flight = sequelize.define('Flight', { airlineId: DataTypes.INTEGER, totalSeats: DataTypes.INTEGER, price: DataTypes.INTEGER });
+    const Flight = sequelize.define('Flight', { cabinClass: DataTypes.STRING, departureAirportId: DataTypes.STRING, arrivalAirportId: DataTypes.STRING,
+        departureTime: DataTypes.DATE, arrivalTime: DataTypes.DATE, airlineId: DataTypes.INTEGER, totalSeats: DataTypes.INTEGER, price: DataTypes.INTEGER });
     const Booking = require('../src/models/booking')(sequelize, DataTypes);
     const BookingConfirmation = require('../src/models/booking-confirmation')(sequelize, DataTypes);
     await sequelize.sync();
@@ -202,4 +203,134 @@ test('a declined reservation stays declined even after seats become available', 
     await service.cancelCustomerBooking(held.id, 7);
     await assert.rejects(service.createBooking(request, 'declined'), /Not enough seats/);
     assert.equal(await seats(), 4);
+});
+
+test('numbered seats enforce cabin, uniqueness, replay and release', async t => {
+    const { service } = await fixture(t);
+    const { Flight } = require('../src/models');
+    const flight = await Flight.findByPk(1);
+    await flight.update({ cabinClass: 'E', departureTime: new Date(Date.now() + 86400000) });
+    const map = await require('../src/services/seat-map').seatMap(flight);
+    const passenger = { type: 'Adult', firstName: 'Ray', lastName: 'Roy' };
+    const body = { flightIds: [1], passengers: [passenger], seats: [[map.available[0]]],
+        phone: '+919999999999', email: 'ray@example.test' };
+    for (const seat of ['1A', '5A', '14A', map.blocked[0]]) {
+        await assert.rejects(service.checkout({ ...body, seats: [[seat]] }, 7, 'invalid'), { statusCode: 409 });
+    }
+    const duplicate = { ...body, passengers: [passenger, passenger], seats: [Array(2).fill(map.available[0])] };
+    await assert.rejects(service.checkout(duplicate, 7, 'duplicate'), { statusCode: 400 });
+    const [first] = await service.checkout(body, 7, 'seat-one');
+    assert.equal((await service.checkout(body, 7, 'seat-one'))[0].id, first.id);
+    await assert.rejects(service.checkout(body, 8, 'seat-two'), { statusCode: 409 });
+    await service.cancelCustomerBooking(first.id, 7);
+    assert.deepEqual((await service.checkout(body, 8, 'seat-two'))[0].journey.seats, body.seats);
+});
+
+test('missed successful payment callbacks are reconciled exactly once', async t => {
+    const { service, Booking, seats, age } = await fixture(t);
+    const stripe = require('../src/services/stripe-payment');
+    const oldRetrieve = stripe.retrieveIntent;
+    const oldRefund = stripe.refund;
+    let refunds = 0;
+    t.after(() => { stripe.retrieveIntent = oldRetrieve; stripe.refund = oldRefund; });
+    const booking = await service.createBooking(request);
+    await service.makePayment({ bookingId: booking.id, userId: 7, totalCost: 200 }, 'missed-callback');
+    const saved = await Booking.findByPk(booking.id);
+    stripe.retrieveIntent = async row => ({
+        id: row.stripeIntentId, livemode: false, currency: 'inr', amount: 20000, amount_received: 20000,
+        status: 'succeeded', metadata: { bookingId: String(row.id), userId: '7' }
+    });
+    stripe.refund = async () => { refunds++; return 'refunded'; };
+    await age(saved.id);
+    await service.cancelBookking(saved.id, true);
+    assert.equal(await seats(), 4);
+    await service.reconcilePayments();
+    await service.reconcilePayments();
+    const result = await Booking.findByPk(saved.id);
+    assert.equal(result.paymentStatus, 'refunded');
+    assert.equal(result.seatState, 'released');
+    assert.equal(refunds, 1);
+});
+
+test('round-trip checkout replays both holds and compensates a rejected return', async t => {
+    const { service, Booking, seats } = await fixture(t);
+    const { Flight } = require('../src/models');
+    const future = Date.now() + 86400000;
+    await Flight.update({
+        departureAirportId: 'DEL', arrivalAirportId: 'BOM',
+        departureTime: new Date(future), arrivalTime: new Date(future + 3600000)
+    }, { where: { id: 1 } });
+    const back = await Flight.create({
+        airlineId: 1, totalSeats: 1, price: 150, departureAirportId: 'BOM', arrivalAirportId: 'DEL',
+        departureTime: new Date(future + 86400000), arrivalTime: new Date(future + 90000000)
+    });
+    const body = {
+        flightIds: [1, back.id], passengers: [{ firstName: 'Riya', lastName: 'Sen', type: 'Adult' }],
+        email: 'customer@example.test', phone: '+919999999999'
+    };
+    const trip = await service.checkout(body, 7, 'first-trip');
+    const repeat = await service.checkout(body, 7, 'first-trip');
+    assert.deepEqual(repeat.map(b => b.id), trip.map(b => b.id));
+    assert.equal(trip[0].journey.id, trip[1].journey.id);
+    assert.equal(await seats(), 3);
+    assert.equal((await back.reload()).totalSeats, 0);
+    await assert.rejects(service.checkout(body, 8, 'first-trip'), { statusCode: 409 });
+    await assert.rejects(service.checkout({ ...body, passengers: [] }, 7, 'empty'), { statusCode: 400 });
+    await assert.rejects(service.checkout(body, 7, 'another-trip'), { statusCode: 409 });
+    assert.equal(await seats(), 3);
+    assert.equal(await Booking.count({ where: { status: 'cancelled' } }), 2);
+});
+
+test('one payment confirms both legs and cancellation through either leg refunds once', async t => {
+    const { service, Booking, seats } = await fixture(t);
+    const { Flight, BookingConfirmation, Airline } = require('../src/models');
+    const stripe = require('../src/services/stripe-payment');
+    const original = { ...stripe };
+    t.after(() => Object.assign(stripe, original));
+    const future = Date.now() + 86400000;
+    await Flight.update({ departureAirportId: 'DEL', arrivalAirportId: 'BOM',
+        departureTime: new Date(future), arrivalTime: new Date(future + 3600000) }, { where: { id: 1 } });
+    const seller = await Airline.create({ name: 'Second airline', stripeAccountId: 'acct_second' });
+    const back = await Flight.create({ airlineId: seller.id, totalSeats: 2, price: 150,
+        departureAirportId: 'BOM', arrivalAirportId: 'DEL',
+        departureTime: new Date(future + 86400000), arrivalTime: new Date(future + 90000000) });
+    const body = { flightIds: [1, back.id], passengers: [{ firstName: 'Riya', lastName: 'Sen', type: 'Adult' }],
+        email: 'customer@example.test', phone: '+919999999999' };
+    const [out, inbound] = await service.checkout(body, 7, 'round');
+    const data = { bookingId: inbound.id, userId: 7, totalCost: 250 };
+    await assert.rejects(service.makePayment({ ...data, totalCost: 150 }, 'partial'), { statusCode: 400 });
+    let intent;
+    stripe.start = async booking => {
+        intent = { ...await original.start(booking), amount: booking.journey.total * 100,
+            amount_received: 25000, status: 'succeeded' };
+        return intent;
+    };
+    const paid = await service.makePayment(data, 'payment');
+    assert.equal(paid.stripeAccountId, null);
+    await assert.rejects(service.makePayment({ ...data, bookingId: out.id }, 'other'), { statusCode: 409 });
+    await assert.rejects(service.applyPaymentEvent('payment_intent.succeeded', intent, 'acct_first'), { statusCode: 400 });
+    await service.applyPaymentEvent('payment_intent.succeeded', intent);
+    await service.applyPaymentEvent('payment_intent.succeeded', intent);
+    assert.equal(await Booking.count({ where: { status: 'booked' } }), 2);
+    assert.equal(await BookingConfirmation.count(), 1);
+    assert.equal(await Booking.count({ where: { invoiceStatus: 'pending' } }), 1);
+    const transfers = [], reversals = [];
+    stripe.transfer = async (primary, leg) => {
+        transfers.push(leg.totalCost);
+        return 'tr_' + leg.id;
+    };
+    stripe.reverseTransfer = async leg => reversals.push(leg.transferId);
+    await service.recoverOperations();
+    await service.recoverOperations();
+    assert.deepEqual(transfers.sort(), [100, 150]);
+    let refunds = 0;
+    stripe.refund = async () => { refunds++; return 'refunded'; };
+    await service.cancelCustomerBooking(inbound.id, 7);
+    await service.cancelCustomerBooking(out.id, 7);
+    await service.recoverOperations();
+    assert.equal(refunds, 1);
+    assert.equal(reversals.length, 2);
+    assert.equal(await seats(), 4);
+    assert.equal((await back.reload()).totalSeats, 2);
+    assert.equal(await Booking.count({ where: { paymentStatus: 'refunded' } }), 2);
 });

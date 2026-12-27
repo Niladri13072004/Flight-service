@@ -22,7 +22,7 @@ const transport = nodemailer.createTransport({
     host: SMTP_HOST, port: Number(SMTP_PORT), secure: SMTP_SECURE === 'true',
     auth: SMTP_USER ? { user: SMTP_USER, pass: SMTP_PASSWORD } : undefined,
     requireTLS: Boolean(SMTP_USER) && SMTP_SECURE !== 'true',
-    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 20000
+    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 300000
 });
 
 async function run() {
@@ -64,4 +64,13 @@ async function main() {
     }
 }
 
-main();
+if (process.argv.includes('--verify-smtp')) {
+    transport.verify().then(() => {
+        console.log('SMTP connection verified for ' + SMTP_HOST + ':' + SMTP_PORT);
+    }).catch(error => {
+        console.error('SMTP verification failed:', error.code || error.name);
+        process.exitCode = 1;
+    }).finally(() => transport.close());
+} else {
+    main();
+}

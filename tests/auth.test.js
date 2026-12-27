@@ -54,6 +54,8 @@ test('signup, login, role changes, authorization and booking ownership', async t
     assert.equal(booking.status, 200);
     assert.equal(booking.body.data.userId, loginA.body.data.user.id);
     const bookingId = booking.body.data.id;
+    assert.equal((await send('GET', '/bookings/' + bookingId + '/ticket', null, tokenB)).status, 404);
+    assert.equal((await send('GET', '/bookings/' + bookingId + '/ticket', null, tokenA)).status, 409);
     assert.equal((await send('GET', '/bookings')).status, 401);
     assert.equal((await send('GET', '/bookings', null, tokenB)).body.data.length, 0);
     assert.equal((await send('GET', '/bookings/' + bookingId, null, tokenB)).status, 404);
