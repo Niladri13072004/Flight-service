@@ -34,3 +34,4 @@ combines.log
 *.key
 playwright-report/
 test-results/
+src/utils/firebase.js
