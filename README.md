@@ -246,7 +246,7 @@ Link a company user with `PATCH /auth/users/:id/airline` and `{"airlineId":1}`. 
 
 ### Google sign-in
 
-Enable Google in Firebase Authentication and authorize the browser hostname, such as `127.0.0.1`. Use your Firebase web configuration in [firebase.js](src/utils/firebase.js) and set `FIREBASE_PROJECT_ID` to the same project. The booking service verifies the Firebase ID token and issues a SkyRoute JWT. If the email already belongs to a password account, use password login. Accounts are never linked automatically.
+Enable Google in Firebase Authentication and authorize the browser hostname, such as `127.0.0.1`. Copy [firebase.example.js](src/utils/firebase.example.js) to `src/utils/firebase.js` if you do not already have a local copy. Replace the placeholders with your Firebase web app configuration and set `FIREBASE_PROJECT_ID` to the same project. The booking service verifies the Firebase ID token and issues a SkyRoute JWT. If the email already belongs to a password account, use password login. Accounts are never linked automatically.
 
 ## Booking and payment
 

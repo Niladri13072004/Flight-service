@@ -6,12 +6,12 @@ import { getAuth, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyAOuOVvDgsNqCTX357_F-jmGMa_xZ_eFc0",
-  authDomain: "airline-booking-b7761.firebaseapp.com",
-  projectId: "airline-booking-b7761",
-  storageBucket: "airline-booking-b7761.firebasestorage.app",
-  messagingSenderId: "249991218581",
-  appId: "1:249991218581:web:b2e2fd39bfa21cc24be29c"
+  apiKey: "YOUR_FIREBASE_WEB_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_STORAGE_BUCKET",
+  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+  appId: "YOUR_FIREBASE_APP_ID"
 };
 
 // Initialize Firebase
